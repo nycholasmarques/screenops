@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <!-- ScreenOps app icon drawn on the 32 px grid (taskbar, title bar, 125-200 % tray). -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1F2A3B"/>
+      <stop offset="1" stop-color="#111824"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="32" height="32" rx="7" fill="url(#tile)"/>
+  <g fill="none" stroke-width="2" shape-rendering="crispEdges">
+    <rect x="5" y="6" width="5" height="20" stroke="#A3AFC2"/>
+    <rect x="15" y="6" width="12" height="6" stroke="#A3AFC2"/>
+    <rect x="15" y="16" width="12" height="6" stroke="#4BA3FF" fill="#4BA3FF" fill-opacity="0.3"/>
+  </g>
+  <g fill="#4BA3FF" shape-rendering="crispEdges">
+    <rect x="20" y="23" width="2" height="2"/>
+    <rect x="17" y="25" width="8" height="2"/>
+  </g>
+</svg>

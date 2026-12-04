@@ -1,0 +1,30 @@
+{
+  "kind": "screenops-template",
+  "schemaVersion": 1,
+  "id": "hybrid-3",
+  "name": "Hybrid",
+  "description": "One monitor on this PC, one on the work computer, one on the console.",
+  "icon": "hybrid",
+  "unlistedPolicy": "preserve",
+  "slots": [
+    {
+      "role": "main",
+      "label": "Main monitor",
+      "enabled": false,
+      "device": "Console"
+    },
+    {
+      "role": "second",
+      "label": "Second monitor",
+      "enabled": false,
+      "device": "Work computer"
+    },
+    {
+      "role": "third",
+      "label": "Third monitor",
+      "enabled": true,
+      "primary": true,
+      "device": "this-pc"
+    }
+  ]
+}

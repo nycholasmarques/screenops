@@ -1,0 +1,91 @@
+name: Release
+
+# A tag vX.Y.Z (or vX.Y.Z-suffix) builds, tests and packages ScreenOps and
+# creates a draft GitHub release with the artifacts. The draft is published by
+# hand after review.
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: windows-latest
+    permissions:
+      contents: write # create the draft release
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # git describe needs tags
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install wails3 CLI
+        run: go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
+
+      - name: NSIS
+        run: |
+          # The same NSIS version as on the dev machine, from Chocolatey (present
+          # on the Windows runner images). --allow-downgrade replaces a newer
+          # copy that the image may already have.
+          choco install nsis --version 3.13.0 --allow-downgrade -y --no-progress
+          if ($LASTEXITCODE -ne 0) { throw "choco install nsis failed" }
+          $nsis = "${env:ProgramFiles(x86)}\NSIS"
+          & "$nsis\makensis.exe" /VERSION
+          if ($LASTEXITCODE -ne 0) { throw "makensis not found" }
+          Add-Content $env:GITHUB_PATH $nsis
+
+      - name: Frontend install
+        working-directory: frontend
+        run: npm ci
+
+      # main.go embeds frontend/dist, which only exists after the Vite build;
+      # a placeholder lets the binding generator load the package first.
+      - name: Generate bindings
+        run: |
+          New-Item -ItemType Directory -Force frontend/dist | Out-Null
+          Set-Content frontend/dist/.placeholder ''
+          wails3 generate bindings -clean=true -ts -i
+
+      - name: Tests
+        run: |
+          go vet ./...
+          go test ./...
+          Push-Location frontend
+          npm run typecheck
+          npm test
+          Pop-Location
+
+      - name: Build artifacts
+        run: ./build/release.ps1
+
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          # Release notes: the CHANGELOG section of this version, if any.
+          $plain = $env:TAG.Substring(1)
+          $text = Get-Content CHANGELOG.md -Raw
+          $m = [regex]::Match($text, "(?ms)^## \[$([regex]::Escape($plain))\][^\n]*\n(.*?)(?=^## \[|\z)")
+          $notes = if ($m.Success) { $m.Groups[1].Value.Trim() } else { "See CHANGELOG.md." }
+          Set-Content -Encoding utf8 notes.md $notes
+          $extra = @()
+          if ($plain.Contains("-")) { $extra += "--prerelease" }
+          $files = Get-ChildItem dist -File | ForEach-Object FullName
+          gh release create $env:TAG @files --draft --verify-tag --title "ScreenOps $plain" --notes-file notes.md @extra
+          if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }

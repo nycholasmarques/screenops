@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600">
+  <!-- ScreenOps logo for light backgrounds. The text uses Segoe UI Variable
+       (Windows 11); the PNG next to this file is rendered from it on Windows. -->
+  <g transform="translate(264.96000000000004 20) scale(0.42)" stroke-linejoin="round">
+    <g fill="none" stroke-width="48">
+      <rect x="216" y="236" width="184" height="552" rx="40" stroke="#5B6678"/>
+      <rect x="456" y="236" width="352" height="208" rx="36" stroke="#5B6678"/>
+      <rect x="456" y="500" width="352" height="212" rx="36" stroke="#1F7AE0" fill="#1F7AE0" fill-opacity="0.18"/>
+    </g>
+    <rect x="610" y="712" width="44" height="52" fill="#1F7AE0"/>
+    <rect x="544" y="760" width="176" height="40" rx="20" fill="#1F7AE0"/>
+  </g>
+  <text x="480" y="492" text-anchor="middle" font-family="'Segoe UI Variable Display', 'Segoe UI', sans-serif" font-weight="700" font-size="132" letter-spacing="-2"><tspan fill="#111824">Screen</tspan><tspan fill="#1F7AE0">Ops</tspan></text>
+  <text x="480" y="560" text-anchor="middle" font-family="'Segoe UI Variable Text', 'Segoe UI', sans-serif" font-weight="600" font-size="28" letter-spacing="9" fill="#5B6678">YOUR DISPLAYS. YOUR RULES.</text>
+</svg>

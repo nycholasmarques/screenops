@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "theme": "light",
+  "confirmTimeoutSeconds": 30,
+  "favorites": [
+    "5e5ce9b6-c8d0-44a7-b730-fb8e09b0541d"
+  ],
+  "quitOnClose": true,
+  "switcherHotkey": "Ctrl+Alt+K",
+  "profileHotkeys": {
+    "5e5ce9b6-c8d0-44a7-b730-fb8e09b0541d": "Ctrl+Alt+2"
+  },
+  "experimentalInputSwitching": true
+}

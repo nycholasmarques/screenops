@@ -1,0 +1,101 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens — see DESIGN.md §3. Components use these semantic names only.
+ * --accent-base is overwritten at runtime with the Windows accent color.
+ */
+:root {
+  --accent-base: #0078d4;
+  color-scheme: dark;
+}
+
+/*
+ * Light theme (DESIGN.md §3 "Light" column). The backend sets data-theme on
+ * <html> from settings.json ("system" resolves to the Windows app theme).
+ */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-bg: #f3f3f3;
+  --color-surface: rgb(255 255 255 / 0.7);
+  --color-surface-hover: rgb(0 0 0 / 0.04);
+  --color-surface-strong: rgb(255 255 255 / 0.85);
+  --color-layer: #f9f9f9;
+  --color-border: rgb(0 0 0 / 0.08);
+  --color-border-strong: rgb(0 0 0 / 0.16);
+  --color-text: #1a1a1a;
+  --color-text-muted: rgb(0 0 0 / 0.62);
+  --color-text-subtle: rgb(0 0 0 / 0.6); /* ≥ 4.5:1 on #F3F3F3 */
+  --color-accent: color-mix(in oklab, var(--accent-base) 80%, black);
+  --color-accent-fg: #ffffff;
+  --color-success: #0f7b0f;
+  --color-warning: #9d5d00;
+  --color-danger: #c42b1c;
+  --color-danger-fg: #ffffff;
+  --color-canvas: rgb(0 0 0 / 0.04);
+  --color-content: rgb(255 255 255 / 0.5);
+}
+
+@theme {
+  --color-bg: #202020;
+  --color-surface: rgb(255 255 255 / 0.05);
+  --color-surface-hover: rgb(255 255 255 / 0.08);
+  --color-surface-strong: rgb(255 255 255 / 0.09);
+  --color-layer: #2c2c2c; /* opaque flyouts and dialogs */
+  --color-border: rgb(255 255 255 / 0.08);
+  --color-border-strong: rgb(255 255 255 / 0.16);
+  --color-text: #ffffff;
+  --color-text-muted: rgb(255 255 255 / 0.62);
+  --color-text-subtle: rgb(255 255 255 / 0.55); /* ≥ 4.5:1 on #202020 (WCAG AA) */
+  --color-accent: color-mix(in oklab, var(--accent-base) 60%, white);
+  --color-accent-fg: #000000;
+  --color-success: #6ccb5f;
+  --color-warning: #fce100;
+  --color-danger: #ff99a4;
+  --color-danger-fg: #000000;
+  --color-canvas: rgb(0 0 0 / 0.2); /* monitor canvas well */
+  --color-content: rgb(0 0 0 / 0.1); /* content area over Mica */
+
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, monospace;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  --ease-fluent: cubic-bezier(0, 0, 0, 1);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  /* Transparent so the Mica backdrop shows; the window's BackgroundColour is the fallback. */
+  html,
+  body {
+    background: transparent;
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 20px;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0ms !important;
+      animation-duration: 0ms !important;
+    }
+  }
+}

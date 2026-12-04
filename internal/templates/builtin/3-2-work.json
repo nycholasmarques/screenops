@@ -1,0 +1,30 @@
+{
+  "kind": "screenops-template",
+  "schemaVersion": 1,
+  "id": "work-3",
+  "name": "Work",
+  "description": "One monitor shows the work computer and is off in Windows; the other two stay on this PC.",
+  "icon": "work",
+  "unlistedPolicy": "preserve",
+  "slots": [
+    {
+      "role": "main",
+      "label": "Main monitor",
+      "enabled": true,
+      "primary": true,
+      "device": "this-pc"
+    },
+    {
+      "role": "second",
+      "label": "Second monitor",
+      "enabled": false,
+      "device": "Work computer"
+    },
+    {
+      "role": "third",
+      "label": "Third monitor",
+      "enabled": true,
+      "device": "this-pc"
+    }
+  ]
+}

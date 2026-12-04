@@ -1,0 +1,24 @@
+{
+  "kind": "screenops-template",
+  "schemaVersion": 1,
+  "id": "work-2",
+  "name": "Work",
+  "description": "The second monitor shows the work computer and is off in Windows.",
+  "icon": "work",
+  "unlistedPolicy": "preserve",
+  "slots": [
+    {
+      "role": "main",
+      "label": "Main monitor",
+      "enabled": true,
+      "primary": true,
+      "device": "this-pc"
+    },
+    {
+      "role": "second",
+      "label": "Second monitor",
+      "enabled": false,
+      "device": "Work computer"
+    }
+  ]
+}

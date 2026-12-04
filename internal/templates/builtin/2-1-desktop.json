@@ -1,0 +1,24 @@
+{
+  "kind": "screenops-template",
+  "schemaVersion": 1,
+  "id": "desktop-2",
+  "name": "Desktop",
+  "description": "Both monitors on this PC.",
+  "icon": "desktop",
+  "unlistedPolicy": "preserve",
+  "slots": [
+    {
+      "role": "main",
+      "label": "Main monitor",
+      "enabled": true,
+      "primary": true,
+      "device": "this-pc"
+    },
+    {
+      "role": "second",
+      "label": "Second monitor",
+      "enabled": true,
+      "device": "this-pc"
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+# Local AI agent files (AGENTS.md is the versioned source of truth)
+CLAUDE.md
+CLAUDE.local.md
+.claude/settings.local.json
+
+# Go
+*.exe
+*.exe~
+*.test
+*.out
+coverage.*
+/bin/
+/dist/
+
+# Wails
+/build/bin/
+# Written by `wails3 generate webview2bootstrapper` (embedded in wails3)
+build/windows/nsis/MicrosoftEdgeWebview2Setup.exe
+frontend/bindings/.cache/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+*.tsbuildinfo
+
+# Logs & runtime data
+*.log
+logs/
+
+# OS / editors
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+
+# Wails tooling
+.task/
+.wails/
+wails_windows_*.syso
+frontend/bindings/
+
+# Internal documents (PRDs, ADRs, roadmap, test log); a separate local git repository
+/local/

@@ -1,0 +1,252 @@
+{
+  "schemaVersion": 1,
+  "kind": "screenops-profiles",
+  "exportedAt": "2026-01-02T03:04:05Z",
+  "profiles": [
+    {
+      "schemaVersion": 1,
+      "id": "ef1e3eff-3f12-4cf4-9e59-396f12c4695f",
+      "name": "Desktop",
+      "createdAt": "2026-01-02T03:04:05Z",
+      "updatedAt": "2026-01-02T03:04:05Z",
+      "unlistedPolicy": "preserve",
+      "displays": [
+        {
+          "monitor": {
+            "id": "ALP-1A27-6408cfcb",
+            "identityStrength": "strong",
+            "name": "ALPHA 27Q",
+            "identity": {
+              "manufacturerId": "ALP",
+              "productCode": "1A27",
+              "serialNumber": 109517,
+              "devicePath": "\\\\?\\DISPLAY#ALP1A27#1",
+              "connectorInstance": 0,
+              "edidAvailable": false
+            }
+          },
+          "enabled": true,
+          "primary": true,
+          "mode": {
+            "width": 2560,
+            "height": 1440,
+            "refresh": {
+              "numerator": 165000,
+              "denominator": 1000
+            }
+          },
+          "orientation": 0,
+          "position": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "monitor": {
+            "id": "BTA-2B34-d25c1bb3",
+            "identityStrength": "strong",
+            "name": "BETA 34W",
+            "nativeResolution": {
+              "width": 3440,
+              "height": 1440
+            },
+            "identity": {
+              "manufacturerId": "BTA",
+              "productCode": "2B34",
+              "serialString": "BTA123",
+              "devicePath": "\\\\?\\DISPLAY#BTA2B34#2",
+              "connectorInstance": 0,
+              "edidAvailable": false
+            }
+          },
+          "label": "Side",
+          "enabled": true,
+          "mode": {
+            "width": 3440,
+            "height": 1440,
+            "refresh": {
+              "numerator": 165000,
+              "denominator": 1000
+            }
+          },
+          "orientation": 90,
+          "position": {
+            "x": -1440,
+            "y": -1165
+          }
+        },
+        {
+          "monitor": {
+            "id": "GMA-3C24-df855a0c",
+            "identityStrength": "weak",
+            "name": "GAMMA 24G",
+            "nativeResolution": {
+              "width": 1920,
+              "height": 1080
+            },
+            "identity": {
+              "manufacturerId": "GMA",
+              "productCode": "3C24",
+              "devicePath": "\\\\?\\DISPLAY#GMA3C24#3",
+              "deviceInstance": "DISPLAY\\GMA3C24\\3",
+              "connectorInstance": 0,
+              "edidAvailable": false
+            }
+          },
+          "enabled": false
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "id": "50997781-48f7-4697-b070-6b8bcc7e5138",
+      "name": "Console",
+      "description": "Second monitor only",
+      "createdAt": "2026-01-02T03:04:05Z",
+      "updatedAt": "2026-01-02T03:04:05Z",
+      "unlistedPolicy": "disable",
+      "displays": [
+        {
+          "monitor": {
+            "id": "ALP-1A27-6408cfcb",
+            "identityStrength": "strong",
+            "name": "ALPHA 27Q",
+            "identity": {
+              "manufacturerId": "ALP",
+              "productCode": "1A27",
+              "serialNumber": 109517,
+              "devicePath": "\\\\?\\DISPLAY#ALP1A27#1",
+              "connectorInstance": 0,
+              "edidAvailable": false
+            }
+          },
+          "enabled": false,
+          "inputSource": 17
+        },
+        {
+          "monitor": {
+            "id": "BTA-2B34-d25c1bb3",
+            "identityStrength": "strong",
+            "name": "BETA 34W",
+            "nativeResolution": {
+              "width": 3440,
+              "height": 1440
+            },
+            "identity": {
+              "manufacturerId": "BTA",
+              "productCode": "2B34",
+              "serialString": "BTA123",
+              "devicePath": "\\\\?\\DISPLAY#BTA2B34#2",
+              "connectorInstance": 0,
+              "edidAvailable": false
+            }
+          },
+          "label": "Side",
+          "enabled": true,
+          "primary": true,
+          "mode": {
+            "width": 3440,
+            "height": 1440,
+            "refresh": {
+              "numerator": 165000,
+              "denominator": 1000
+            }
+          },
+          "orientation": 90,
+          "position": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "monitor": {
+            "id": "GMA-3C24-df855a0c",
+            "identityStrength": "weak",
+            "name": "GAMMA 24G",
+            "nativeResolution": {
+              "width": 1920,
+              "height": 1080
+            },
+            "identity": {
+              "manufacturerId": "GMA",
+              "productCode": "3C24",
+              "devicePath": "\\\\?\\DISPLAY#GMA3C24#3",
+              "deviceInstance": "DISPLAY\\GMA3C24\\3",
+              "connectorInstance": 0,
+              "edidAvailable": false
+            }
+          },
+          "enabled": false
+        }
+      ]
+    }
+  ],
+  "monitors": [
+    {
+      "monitor": {
+        "id": "BTA-2B34-d25c1bb3",
+        "identityStrength": "strong",
+        "name": "BETA 34W",
+        "nativeResolution": {
+          "width": 3440,
+          "height": 1440
+        },
+        "identity": {
+          "manufacturerId": "BTA",
+          "productCode": "2B34",
+          "serialString": "BTA123",
+          "devicePath": "\\\\?\\DISPLAY#BTA2B34#2",
+          "connectorInstance": 0,
+          "edidAvailable": false
+        }
+      },
+      "nickname": "Side",
+      "firstSeen": "2026-01-02T03:04:05Z",
+      "lastSeen": "2026-01-02T03:04:05Z"
+    },
+    {
+      "monitor": {
+        "id": "ALP-1A27-6408cfcb",
+        "identityStrength": "strong",
+        "name": "ALPHA 27Q",
+        "identity": {
+          "manufacturerId": "ALP",
+          "productCode": "1A27",
+          "serialNumber": 109517,
+          "devicePath": "\\\\?\\DISPLAY#ALP1A27#1",
+          "connectorInstance": 0,
+          "edidAvailable": false
+        }
+      },
+      "firstSeen": "2026-01-02T03:04:05Z",
+      "lastSeen": "2026-01-02T03:04:05Z",
+      "inputs": [
+        {
+          "value": 17,
+          "name": "Console"
+        }
+      ]
+    },
+    {
+      "monitor": {
+        "id": "GMA-3C24-df855a0c",
+        "identityStrength": "weak",
+        "name": "GAMMA 24G",
+        "nativeResolution": {
+          "width": 1920,
+          "height": 1080
+        },
+        "identity": {
+          "manufacturerId": "GMA",
+          "productCode": "3C24",
+          "devicePath": "\\\\?\\DISPLAY#GMA3C24#3",
+          "deviceInstance": "DISPLAY\\GMA3C24\\3",
+          "connectorInstance": 0,
+          "edidAvailable": false
+        }
+      },
+      "firstSeen": "2026-01-02T03:04:05Z",
+      "lastSeen": "2026-01-02T03:04:05Z"
+    }
+  ]
+}

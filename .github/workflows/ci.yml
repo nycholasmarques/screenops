@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # ScreenOps is Windows-only (CCD API, no CGO).
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # git describe needs tags
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: gofmt
+        run: |
+          $files = gofmt -l .
+          if ($files) { $files; throw "gofmt needed" }
+
+      - name: Frontend install
+        working-directory: frontend
+        run: npm ci
+
+      - name: Install wails3 CLI
+        run: go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
+
+      # main.go embeds frontend/dist, which only exists after the Vite build;
+      # a placeholder lets the binding generator load the package first.
+      - name: Generate bindings
+        run: |
+          New-Item -ItemType Directory -Force frontend/dist | Out-Null
+          Set-Content frontend/dist/.placeholder ''
+          wails3 generate bindings -clean=true -ts -i
+
+      - name: Frontend typecheck and tests
+        working-directory: frontend
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: Frontend build
+        working-directory: frontend
+        run: npm run build
+
+      - name: go vet
+        run: go vet ./...
+
+      # Unit tests only. hwread/hwwrite tests need real monitors and never run in CI.
+      - name: go test
+        run: go test ./...
+
+      - name: Build CLI
+        run: go build -trimpath -o bin/screenops-cli.exe ./cmd/screenops-cli
+
+      - name: Build GUI
+        run: go build -trimpath -ldflags="-H windowsgui" -o bin/screenops.exe .
+
+      # Keep the code portable. Only Windows is implemented; this
+      # proves nothing outside internal/platform/windows assumes Windows.
+      - name: Linux compile check
+        env:
+          GOOS: linux
+          CGO_ENABLED: "0"
+        run: |
+          go vet ./internal/... ./cmd/... ./services/...
+          go build -o $null ./cmd/screenops-cli
+          go build -tags purego -o $null .

@@ -1,0 +1,24 @@
+{
+  "kind": "screenops-template",
+  "schemaVersion": 1,
+  "id": "console-2",
+  "name": "Console",
+  "description": "The main monitor shows the console and is off in Windows; the second stays on this PC.",
+  "icon": "console",
+  "unlistedPolicy": "preserve",
+  "slots": [
+    {
+      "role": "main",
+      "label": "Main monitor",
+      "enabled": false,
+      "device": "Console"
+    },
+    {
+      "role": "second",
+      "label": "Second monitor",
+      "enabled": true,
+      "primary": true,
+      "device": "this-pc"
+    }
+  ]
+}

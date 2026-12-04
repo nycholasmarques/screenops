@@ -1,0 +1,30 @@
+{
+  "kind": "screenops-template",
+  "schemaVersion": 1,
+  "id": "console-3",
+  "name": "Console",
+  "description": "The main monitor shows the console and is off in Windows; the other two stay on this PC.",
+  "icon": "console",
+  "unlistedPolicy": "preserve",
+  "slots": [
+    {
+      "role": "main",
+      "label": "Main monitor",
+      "enabled": false,
+      "device": "Console"
+    },
+    {
+      "role": "second",
+      "label": "Second monitor",
+      "enabled": true,
+      "primary": true,
+      "device": "this-pc"
+    },
+    {
+      "role": "third",
+      "label": "Third monitor",
+      "enabled": true,
+      "device": "this-pc"
+    }
+  ]
+}

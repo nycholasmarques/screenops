@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "monitors": [
+    {
+      "monitor": {
+        "id": "BTA-2B34-d25c1bb3",
+        "identityStrength": "strong",
+        "name": "BETA 34W",
+        "nativeResolution": {
+          "width": 3440,
+          "height": 1440
+        },
+        "identity": {
+          "manufacturerId": "BTA",
+          "productCode": "2B34",
+          "serialString": "BTA123",
+          "devicePath": "\\\\?\\DISPLAY#BTA2B34#2",
+          "connectorInstance": 0,
+          "edidAvailable": false
+        }
+      },
+      "nickname": "Side",
+      "firstSeen": "2026-01-02T03:04:05Z",
+      "lastSeen": "2026-01-02T03:04:05Z"
+    },
+    {
+      "monitor": {
+        "id": "ALP-1A27-6408cfcb",
+        "identityStrength": "strong",
+        "name": "ALPHA 27Q",
+        "identity": {
+          "manufacturerId": "ALP",
+          "productCode": "1A27",
+          "serialNumber": 109517,
+          "devicePath": "\\\\?\\DISPLAY#ALP1A27#1",
+          "connectorInstance": 0,
+          "edidAvailable": false
+        }
+      },
+      "firstSeen": "2026-01-02T03:04:05Z",
+      "lastSeen": "2026-01-02T03:04:05Z"
+    },
+    {
+      "monitor": {
+        "id": "GMA-3C24-df855a0c",
+        "identityStrength": "weak",
+        "name": "GAMMA 24G",
+        "nativeResolution": {
+          "width": 1920,
+          "height": 1080
+        },
+        "identity": {
+          "manufacturerId": "GMA",
+          "productCode": "3C24",
+          "devicePath": "\\\\?\\DISPLAY#GMA3C24#3",
+          "deviceInstance": "DISPLAY\\GMA3C24\\3",
+          "connectorInstance": 0,
+          "edidAvailable": false
+        }
+      },
+      "firstSeen": "2026-01-02T03:04:05Z",
+      "lastSeen": "2026-01-02T03:04:05Z"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" shape-rendering="crispEdges">
+  <!-- ScreenOps app icon drawn on the 16 px grid (notification area at 100 %). -->
+  <rect x="0" y="0" width="16" height="16" rx="3" fill="#18212F" shape-rendering="geometricPrecision"/>
+  <g fill="#A3AFC2">
+    <!-- portrait monitor, outline 1 px: x 2..5, y 2..13 -->
+    <rect x="2" y="2" width="4" height="1"/>
+    <rect x="2" y="13" width="4" height="1"/>
+    <rect x="2" y="3" width="1" height="10"/>
+    <rect x="5" y="3" width="1" height="10"/>
+    <!-- monitor above, outline 1 px: x 7..13, y 2..6 -->
+    <rect x="7" y="2" width="7" height="1"/>
+    <rect x="7" y="6" width="7" height="1"/>
+    <rect x="7" y="3" width="1" height="3"/>
+    <rect x="13" y="3" width="1" height="3"/>
+  </g>
+  <g fill="#4BA3FF">
+    <!-- primary monitor, filled: x 7..13, y 8..11, with a stand -->
+    <rect x="7" y="8" width="7" height="4"/>
+    <rect x="10" y="12" width="1" height="1"/>
+    <rect x="8" y="13" width="5" height="1"/>
+  </g>
+</svg>
