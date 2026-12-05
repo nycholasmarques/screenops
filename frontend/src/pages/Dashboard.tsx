@@ -16,6 +16,8 @@ import { useNicknames } from "@/hooks/useNicknames";
 import { applyPlan } from "@/lib/profiles";
 import { errorNotice, useDisplayChange } from "@/hooks/useDisplayChange";
 import { actionsFor, type ActionKind } from "@/lib/actions";
+import { t, useT } from "@/i18n";
+import { formatDateTime, formatTime } from "@/i18n/format";
 import { DisplayService, ProfileService } from "../../bindings/github.com/nycholasmarques/screenops/services";
 import type { Monitor } from "../../bindings/github.com/nycholasmarques/screenops/internal/display/models";
 import type { ProfileView } from "../../bindings/github.com/nycholasmarques/screenops/services/models";
@@ -23,15 +25,16 @@ import type { ProfileView } from "../../bindings/github.com/nycholasmarques/scre
 function changeFor(kind: ActionKind, m: Monitor) {
   switch (kind) {
     case "enable":
-      return { change: { id: m.id, enabled: true }, label: `Enabling ${m.name || m.id}…` };
+      return { change: { id: m.id, enabled: true }, label: t("dashboard.enabling", { name: m.name || m.id }) };
     case "disable":
-      return { change: { id: m.id, enabled: false }, label: `Disabling ${m.name || m.id}…` };
+      return { change: { id: m.id, enabled: false }, label: t("dashboard.disabling", { name: m.name || m.id }) };
     case "primary":
-      return { change: { id: m.id, primary: true }, label: `Making ${m.name || m.id} primary…` };
+      return { change: { id: m.id, primary: true }, label: t("dashboard.makingPrimary", { name: m.name || m.id }) };
   }
 }
 
 export function Dashboard({ onOpenProfiles }: { onOpenProfiles: () => void }) {
+  useT();
   const { state, refresh } = useSnapshot();
   const change = useDisplayChange(refresh);
   const snapshot = state.snapshot;
@@ -47,7 +50,7 @@ export function Dashboard({ onOpenProfiles }: { onOpenProfiles: () => void }) {
   }, [monitors, selectedId]);
 
   const active = monitors.filter((m) => m.state === "active").length;
-  const captured = snapshot?.capturedAt ? new Date(snapshot.capturedAt).toLocaleTimeString() : undefined;
+  const captured = snapshot?.capturedAt ? formatTime(new Date(snapshot.capturedAt)) : undefined;
   const cs = change.state;
   const [profileList, setProfileList] = useState<ProfileView[]>();
   useEffect(() => {
@@ -64,28 +67,33 @@ export function Dashboard({ onOpenProfiles }: { onOpenProfiles: () => void }) {
     <div className="mx-auto flex max-w-6xl flex-col gap-5 p-6">
       <header className="flex items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-[28px] leading-9 font-semibold">Dashboard</h1>
+          <h1 className="font-display text-[28px] leading-9 font-semibold">{t("nav.dashboard")}</h1>
           <p className="text-text-muted" aria-live="polite">
             {cs.status === "applying"
               ? cs.label
               : state.status === "loading" && !snapshot
-                ? "Reading displays…"
-                : `${monitors.length} monitor${monitors.length === 1 ? "" : "s"} detected · ${active} active${captured ? ` · updated ${captured}` : ""}${
-                    currentProfile === undefined ? "" : currentProfile ? ` · profile: ${currentProfile}` : " · no matching profile"
-                  }`}
+                ? t("dashboard.reading")
+                : [
+                    t("dashboard.detected", { count: monitors.length }),
+                    t("dashboard.active", { count: active }),
+                    captured && t("dashboard.updated", { time: captured }),
+                    currentProfile === undefined ? undefined : currentProfile ? t("dashboard.profile", { name: currentProfile }) : t("dashboard.noProfile"),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
           </p>
         </div>
         <div className="flex gap-2">
         <Button
           onClick={() => DisplayService.Identify(nick.names).catch((err: unknown) => change.notify(errorNotice(err)))}
           disabled={!snapshot}
-          title="Show each monitor's number on the monitor itself for 3 seconds"
+          title={t("dashboard.identifyHelp")}
         >
-          Identify
+          {t("welcome.identify")}
         </Button>
-        <Button onClick={refresh} disabled={state.status === "loading"} aria-label="Refresh monitors">
+        <Button onClick={refresh} disabled={state.status === "loading"} aria-label={t("dashboard.refreshLabel")}>
           <ArrowClockwise20Regular aria-hidden className={state.status === "loading" ? "animate-spin" : undefined} />
-          Refresh
+          {t("dashboard.refresh")}
         </Button>
         </div>
       </header>
@@ -94,17 +102,17 @@ export function Dashboard({ onOpenProfiles }: { onOpenProfiles: () => void }) {
         <Card role="alert" className="flex flex-wrap items-start gap-3 border-warning/40 p-4">
           <History20Regular className="mt-0.5 text-warning" aria-hidden />
           <div className="min-w-60 flex-1">
-            <p className="font-semibold">A display change was never confirmed</p>
+            <p className="font-semibold">{t("dashboard.interrupted")}</p>
             <p className="mt-1 text-sm text-text-muted">
-              {new Date(change.interrupted.createdAt).toLocaleString()} · {(change.interrupted.changes ?? []).join("; ")}
+              {formatDateTime(new Date(change.interrupted.createdAt))} · {(change.interrupted.changes ?? []).join("; ")}
             </p>
           </div>
           <div className="flex gap-2">
             <Button onClick={() => change.recover(false)} disabled={!!change.blocked}>
-              Keep current
+              {t("dashboard.keepCurrent")}
             </Button>
             <Button variant="accent" onClick={() => change.recover(true)} disabled={!!change.blocked}>
-              Restore previous
+              {t("dashboard.restorePrevious")}
             </Button>
           </div>
         </Card>
@@ -114,7 +122,7 @@ export function Dashboard({ onOpenProfiles }: { onOpenProfiles: () => void }) {
         <Card role="status" className="flex items-start gap-3 border-warning/40 p-4">
           <Warning16Regular className="mt-1 text-warning" aria-hidden />
           <div className="flex-1">
-            <p className="font-semibold">Display changes are disabled in this window</p>
+            <p className="font-semibold">{t("dashboard.blocked")}</p>
             <p className="mt-1 text-sm text-text-muted">{change.blocked}</p>
           </div>
         </Card>
@@ -126,10 +134,10 @@ export function Dashboard({ onOpenProfiles }: { onOpenProfiles: () => void }) {
         <Card role="alert" className="flex items-start gap-3 border-danger/40 p-4">
           <ErrorCircle20Regular className="mt-0.5 text-danger" aria-hidden />
           <div className="flex-1">
-            <p className="font-semibold">Could not read the display configuration</p>
+            <p className="font-semibold">{t("dashboard.readError")}</p>
             <p className="mt-1 font-mono text-xs text-text-muted">{state.error}</p>
           </div>
-          <Button onClick={refresh}>Try again</Button>
+          <Button onClick={refresh}>{t("common.tryAgain")}</Button>
         </Card>
       )}
 
@@ -141,14 +149,14 @@ export function Dashboard({ onOpenProfiles }: { onOpenProfiles: () => void }) {
       ))}
 
       {favorites.length > 0 && (
-        <section aria-label="Favorite profiles" className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-text-muted">Quick apply:</span>
+        <section aria-label={t("dashboard.favorites")} className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-text-muted">{t("dashboard.quickApply")}</span>
           {favorites.map((p) => {
             const plan = applyPlan(p);
-            const label = p.current ? `${p.name} (current)` : p.name;
+            const label = p.current ? t("dashboard.currentProfile", { name: p.name }) : p.name;
             if (plan.kind === "ask" || plan.kind === "blocked") {
               return (
-                <Button key={p.id} onClick={onOpenProfiles} title={plan.kind === "blocked" ? plan.reason : "Needs your confirmation on the Profiles screen"}>
+                <Button key={p.id} onClick={onOpenProfiles} title={plan.kind === "blocked" ? plan.reason : t("dashboard.needsChoice")}>
                   {p.name}…
                 </Button>
               );
@@ -158,7 +166,7 @@ export function Dashboard({ onOpenProfiles }: { onOpenProfiles: () => void }) {
                 key={p.id}
                 variant={p.current ? "standard" : "accent"}
                 disabled={p.current || busy || !!change.blocked}
-                onClick={() => change.run(() => ProfileService.ApplyProfile(p.id, {}, false), `Applying “${p.name}”…`)}
+                onClick={() => change.run(() => ProfileService.ApplyProfile(p.id, {}, false), t("profiles.applying", { name: p.name }))}
               >
                 {label}
               </Button>
@@ -173,7 +181,7 @@ export function Dashboard({ onOpenProfiles }: { onOpenProfiles: () => void }) {
         <MonitorCanvas monitors={monitors} selectedId={selectedId} onSelect={setSelectedId} />
       )}
 
-      <section aria-label="Monitors" className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <section aria-label={t("dashboard.monitors")} className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
         {state.status === "loading" && !snapshot
           ? [0, 1, 2].map((i) => <div key={i} className="h-56 animate-pulse rounded-md border border-border bg-surface" aria-hidden />)
           : monitors.map((m, i) => (

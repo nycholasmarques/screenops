@@ -1,13 +1,14 @@
 import type { DisplayView, ProfileView } from "../../bindings/github.com/nycholasmarques/screenops/services/models";
+import { t } from "@/i18n";
 
 /** What clicking "Apply" on a profile leads to. Mirrors the Go rules; the backend still decides. */
 export type ApplyPlan = { kind: "current" } | { kind: "blocked"; reason: string } | { kind: "ask"; missing: string[]; choices: DisplayView[] } | { kind: "ready" };
 
 export function applyPlan(p: ProfileView): ApplyPlan {
-  if (p.readOnly) return { kind: "blocked", reason: p.warning || "Saved by a newer ScreenOps version; read-only." };
+  if (p.readOnly) return { kind: "blocked", reason: p.warning || t("profiles.newerVersion") };
   if (p.current) return { kind: "current" };
   if (p.missingPrimary) {
-    return { kind: "blocked", reason: "The profile's primary monitor is not connected; positions are relative to it." };
+    return { kind: "blocked", reason: t("profiles.primaryMissing") };
   }
   const choices = (p.displays ?? []).filter((d) => d.status === "probable" || d.status === "ambiguous");
   const missing = p.missingEnabled ?? [];
@@ -30,12 +31,12 @@ export function takenElsewhere(a: Assignments, monitorId: string, candidateId: s
 export function statusLabel(d: DisplayView): string {
   switch (d.status) {
     case "exact":
-      return "Connected";
+      return t("profiles.status.exact");
     case "probable":
-      return "Probably connected";
+      return t("profiles.status.probable");
     case "ambiguous":
-      return "Ambiguous";
+      return t("state.ambiguous");
     default:
-      return d.enabled ? "Not connected" : "Not connected (off in profile)";
+      return d.enabled ? t("profiles.status.missing") : t("profiles.status.missingOff");
   }
 }

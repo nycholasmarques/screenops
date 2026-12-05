@@ -1,4 +1,5 @@
 import { Card } from "@/components/ui/card";
+import { useT } from "@/i18n";
 import type { EditMonitor } from "@/lib/editor";
 import { monitorSentence, unlistedSummary } from "@/lib/wizard";
 
@@ -16,9 +17,10 @@ export interface SummaryRow {
  * the monitors the profile does not list.
  */
 export function ProfileSummary({ rows, unlistedPolicy, others }: { rows: SummaryRow[]; unlistedPolicy: string; others?: string[] }) {
+  const t = useT();
   return (
     <Card className="flex flex-col gap-2 p-4 text-sm">
-      <h2 className="font-semibold">What this profile does</h2>
+      <h2 className="font-semibold">{t("summary.title")}</h2>
       <ul className="flex flex-col gap-1">
         {rows.map((r) => (
           <li key={r.key}>
@@ -29,10 +31,10 @@ export function ProfileSummary({ rows, unlistedPolicy, others }: { rows: Summary
       </ul>
       <p className="text-text-muted">
         {others === undefined
-          ? `Monitors not in this profile: ${unlistedSummary(unlistedPolicy)}`
+          ? t("summary.unlisted", { what: unlistedSummary(unlistedPolicy) })
           : others.length === 0
-            ? "Every connected monitor is in this profile."
-            : `Monitors not in this profile (${others.join(", ")}): ${unlistedSummary(unlistedPolicy)}`}
+            ? t("summary.allListed")
+            : t("summary.unlistedNamed", { monitors: others.join(", "), what: unlistedSummary(unlistedPolicy) })}
       </p>
     </Card>
   );

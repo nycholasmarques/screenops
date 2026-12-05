@@ -1,4 +1,5 @@
 import { State, type Monitor } from "../../bindings/github.com/nycholasmarques/screenops/internal/display/models";
+import { t } from "@/i18n";
 
 export type ActionKind = "enable" | "disable" | "primary";
 
@@ -21,15 +22,15 @@ export function actionsFor(m: Monitor, all: Monitor[], blocked?: string): Monito
 }
 
 function rulesFor(m: Monitor, all: Monitor[]): MonitorAction[] {
-  const ambiguous = m.ambiguous ? "ScreenOps cannot tell this monitor apart from another identical one." : undefined;
+  const ambiguous = m.ambiguous ? t("action.ambiguous") : undefined;
   if (m.state !== State.StateActive) {
-    return [{ kind: "enable", label: "Enable", disabledReason: ambiguous }];
+    return [{ kind: "enable", label: t("action.enable"), disabledReason: ambiguous }];
   }
   const activeCount = all.filter((x) => x.state === State.StateActive).length;
   let disableReason = ambiguous;
-  if (!disableReason && activeCount <= 1) disableReason = "This is the only active monitor.";
-  if (!disableReason && m.primary) disableReason = "Make another monitor primary before disabling this one.";
-  const out: MonitorAction[] = [{ kind: "disable", label: "Disable", disabledReason: disableReason }];
-  if (!m.primary) out.push({ kind: "primary", label: "Make primary", disabledReason: ambiguous });
+  if (!disableReason && activeCount <= 1) disableReason = t("action.onlyActive");
+  if (!disableReason && m.primary) disableReason = t("action.primaryFirst");
+  const out: MonitorAction[] = [{ kind: "disable", label: t("action.disable"), disabledReason: disableReason }];
+  if (!m.primary) out.push({ kind: "primary", label: t("action.makePrimary"), disabledReason: ambiguous });
   return out;
 }

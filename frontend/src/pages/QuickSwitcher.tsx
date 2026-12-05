@@ -3,6 +3,7 @@ import { Events } from "@wailsio/runtime";
 import { Checkmark16Regular, Desktop20Regular, DesktopMac20Regular, Power20Regular, Search20Regular, Warning16Regular, Window20Regular } from "@fluentui/react-icons";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useTheme } from "@/hooks/useTheme";
+import { useT } from "@/i18n";
 import { applyPlan } from "@/lib/profiles";
 import { fuzzyFilter } from "@/lib/fuzzy";
 import { describeError } from "@/lib/errors";
@@ -26,6 +27,7 @@ type Mode = "center" | "tray";
 export function QuickSwitcher() {
   useTheme();
   useLanguage();
+  const t = useT();
   const [profiles, setProfiles] = useState<ProfileView[]>();
   const [hotkeys, setHotkeys] = useState<Record<string, string>>({});
   const [error, setError] = useState<string>();
@@ -107,8 +109,8 @@ export function QuickSwitcher() {
     <div ref={panel} tabIndex={-1} className="flex h-full flex-col bg-layer outline-none" onKeyDown={onKeyDown}>
       {tray && (
         <div className="px-4 pb-1 pt-3">
-          <p className="font-display text-base font-semibold">Display profiles</p>
-          <p className="truncate text-xs text-text-muted">{currentName ? `Current: ${currentName}` : "The current layout is not a saved profile"}</p>
+          <p className="font-display text-base font-semibold">{t("switcher.title")}</p>
+          <p className="truncate text-xs text-text-muted">{currentName ? t("switcher.current", { name: currentName }) : t("switcher.noCurrent")}</p>
         </div>
       )}
       {tray && interrupted && (
@@ -117,7 +119,8 @@ export function QuickSwitcher() {
           onClick={() => action(() => AppService.OpenMain("dashboard"))}
           className="mx-2 mt-2 flex items-start gap-2 rounded-md border border-border bg-surface px-3 py-2 text-left text-xs text-warning hover:bg-surface-hover"
         >
-          <Warning16Regular className="mt-px shrink-0" aria-hidden />A display change was interrupted — open ScreenOps to restore or keep it
+          <Warning16Regular className="mt-px shrink-0" aria-hidden />
+          {t("switcher.interrupted")}
         </button>
       )}
       <div className={cn("flex items-center gap-2 border-b border-border px-4 py-3", tray && "hidden")}>
@@ -129,8 +132,8 @@ export function QuickSwitcher() {
           aria-expanded
           aria-controls="switcher-list"
           aria-activedescendant={shown[current] ? `switcher-${shown[current].id}` : undefined}
-          aria-label="Switch to profile"
-          placeholder="Switch to profile…"
+          aria-label={t("switcher.searchLabel")}
+          placeholder={t("switcher.search")}
           className="flex-1 bg-transparent text-base text-text outline-none placeholder:text-text-subtle"
           value={query}
           onChange={(e) => {
@@ -139,22 +142,22 @@ export function QuickSwitcher() {
           }}
         />
       </div>
-      <ul ref={list} id="switcher-list" role="listbox" aria-label="Profiles" className={cn("min-h-0 overflow-y-auto p-2", !tray && "flex-1")}>
+      <ul ref={list} id="switcher-list" role="listbox" aria-label={t("nav.profiles")} className={cn("min-h-0 overflow-y-auto p-2", !tray && "flex-1")}>
         {error && <li className="px-3 py-2 text-sm text-danger">{error}</li>}
-        {profiles === undefined && !error && <li className="px-3 py-2 text-sm text-text-muted">Loading…</li>}
-        {profiles?.length === 0 && <li className="px-3 py-2 text-sm text-text-muted">No profiles yet. Save one on the Profiles screen.</li>}
-        {profiles && profiles.length > 0 && shown.length === 0 && <li className="px-3 py-2 text-sm text-text-muted">No profile matches “{query}”.</li>}
+        {profiles === undefined && !error && <li className="px-3 py-2 text-sm text-text-muted">{t("common.loading")}</li>}
+        {profiles?.length === 0 && <li className="px-3 py-2 text-sm text-text-muted">{t("switcher.empty")}</li>}
+        {profiles && profiles.length > 0 && shown.length === 0 && <li className="px-3 py-2 text-sm text-text-muted">{t("switcher.noMatch", { query })}</li>}
         {shown.map((p, i) => {
           const plan = applyPlan(p);
           const monitors = (p.displays ?? []).filter((d) => d.enabled).length;
           const note =
             plan.kind === "current"
-              ? "Current"
+              ? t("profileCard.current")
               : plan.kind === "ask"
-                ? "Opens Profiles to choose monitors"
+                ? t("switcher.ask")
                 : plan.kind === "blocked"
                   ? plan.reason
-                  : `${monitors} ${monitors === 1 ? "monitor" : "monitors"}`;
+                  : t("switcher.monitors", { count: monitors });
           return (
             <li
               key={p.id}
@@ -183,14 +186,14 @@ export function QuickSwitcher() {
         <div className="flex items-center gap-1 border-t border-border bg-bg px-2 py-2">
           <button type="button" onClick={() => action(() => AppService.OpenMain(""))} className={footerButton}>
             <Window20Regular aria-hidden />
-            Open ScreenOps
+            {t("switcher.open")}
           </button>
           <button
             type="button"
             onClick={() => action(() => AppService.Identify())}
             className={cn(footerButton, "ml-auto")}
-            title="Identify monitors"
-            aria-label="Identify monitors"
+            title={t("switcher.identify")}
+            aria-label={t("switcher.identify")}
           >
             <Desktop20Regular aria-hidden />
           </button>
@@ -198,14 +201,14 @@ export function QuickSwitcher() {
             type="button"
             onClick={() => void AppService.Quit()}
             className={footerButton}
-            title="Quit ScreenOps (an unconfirmed display change is reverted)"
-            aria-label="Quit ScreenOps"
+            title={t("switcher.quitHelp")}
+            aria-label={t("switcher.quit")}
           >
             <Power20Regular aria-hidden />
           </button>
         </div>
       ) : (
-        <p className="border-t border-border px-4 py-2 text-[11px] text-text-subtle">↑↓ to move · Enter to apply · Esc to close</p>
+        <p className="border-t border-border px-4 py-2 text-[11px] text-text-subtle">{t("switcher.keys")}</p>
       )}
     </div>
   );

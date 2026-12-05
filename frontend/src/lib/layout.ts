@@ -4,6 +4,8 @@
 // length with the group (corners do not count). The backend re-validates
 // everything before applying; this only keeps the proposal valid while editing.
 
+import { t } from "@/i18n";
+
 export interface Point {
   x: number;
   y: number;
@@ -54,10 +56,10 @@ export function layoutProblems(rs: Placed[], name: (id: string) => string = (id)
   const out: string[] = [];
   for (let i = 0; i < rs.length; i++) {
     for (let j = i + 1; j < rs.length; j++) {
-      if (overlaps(rs[i]!, rs[j]!)) out.push(`${name(rs[i]!.id)} and ${name(rs[j]!.id)} overlap.`);
+      if (overlaps(rs[i]!, rs[j]!)) out.push(t("layout.overlap", { a: name(rs[i]!.id), b: name(rs[j]!.id) }));
     }
   }
-  if (out.length === 0 && !connected(rs)) out.push("There is a gap between the monitors: every monitor must share an edge with another.");
+  if (out.length === 0 && !connected(rs)) out.push(t("layout.gap"));
   return out;
 }
 

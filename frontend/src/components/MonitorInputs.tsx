@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { fieldClass } from "@/components/MonitorDetails";
 import { describeError } from "@/lib/errors";
+import { rich, useT } from "@/i18n";
 import { InputService } from "../../bindings/github.com/nycholasmarques/screenops/services";
 import type { InputTestView, InputView, MonitorInputsView } from "../../bindings/github.com/nycholasmarques/screenops/services/models";
 
@@ -31,6 +32,7 @@ function useCountdown(deadline?: string): number | undefined {
 }
 
 function NameField({ monitorId, input, onSaved, onError }: { monitorId: string; input: InputView; onSaved: () => void; onError: (e: string) => void }) {
+  const t = useT();
   const [value, setValue] = useState(input.name ?? "");
   useEffect(() => setValue(input.name ?? ""), [input.name]);
   const save = () => {
@@ -44,10 +46,10 @@ function NameField({ monitorId, input, onSaved, onError }: { monitorId: string; 
   };
   return (
     <input
-      aria-label={`Name of input ${input.standardName || hex(input.value)}`}
+      aria-label={t("inputs.nameLabel", { input: input.standardName || hex(input.value) })}
       className={fieldClass}
       maxLength={40}
-      placeholder={input.current ? "e.g. This PC" : "e.g. Console, Notebook"}
+      placeholder={input.current ? t("inputs.placeholderCurrent") : t("inputs.placeholder")}
       value={value}
       onChange={(e) => setValue(e.target.value)}
       onBlur={save}
@@ -65,6 +67,7 @@ function NameField({ monitorId, input, onSaved, onError }: { monitorId: string; 
  * this PC after 10 s unless the user keeps it (the backend switches back).
  */
 export function MonitorInputs({ monitorId }: { monitorId: string }) {
+  const t = useT();
   const [view, setView] = useState<MonitorInputsView>();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>();
@@ -102,12 +105,12 @@ export function MonitorInputs({ monitorId }: { monitorId: string }) {
   useEffect(
     () =>
       Events.On(EVENT_INPUT_TEST, (ev) => {
-        const t = ev.data as InputTestView;
-        if (t.monitorId !== monitorId) return;
-        setTest(t);
+        const r = ev.data as InputTestView;
+        if (r.monitorId !== monitorId) return;
+        setTest(r);
         // The outcome says which input shows now: no new DDC/CI read, which
         // right after a switch can get a garbled reply.
-        const now = t.state === "reverted" ? t.from : t.state === "kept" ? t.to : undefined;
+        const now = r.state === "reverted" ? r.from : r.state === "kept" ? r.to : undefined;
         if (now !== undefined)
           setView(
             (v) =>
@@ -136,30 +139,30 @@ export function MonitorInputs({ monitorId }: { monitorId: string }) {
     <Card className="flex flex-col gap-3 p-4 lg:col-start-2">
       <div className="flex items-center gap-2">
         <PlugConnected20Regular className="text-text-muted" aria-hidden />
-        <h3 className="font-semibold">Inputs</h3>
-        <span className="rounded-xs border border-border px-1.5 text-[11px] text-text-muted">Experimental</span>
+        <h3 className="font-semibold">{t("inputs.title")}</h3>
+        <span className="rounded-xs border border-border px-1.5 text-[11px] text-text-muted">{t("common.experimental")}</span>
       </div>
 
-      {loading && !view && <p className="text-sm text-text-muted">Asking the monitor over DDC/CI… this takes a few seconds.</p>}
+      {loading && !view && <p className="text-sm text-text-muted">{t("inputs.asking")}</p>}
       {error && (
         <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}
 
-      {view && !view.supported && <p className="text-sm text-text-muted">{view.reason} Switch inputs with the monitor's own buttons.</p>}
+      {view && !view.supported && <p className="text-sm text-text-muted">{t("inputs.unsupported", { reason: view.reason ?? "" })}</p>}
       {((view && !view.supported) || (error && !view)) && (
         <Button size="sm" className="self-start" disabled={loading || running} onClick={load}>
           <ArrowClockwise16Regular aria-hidden />
-          {loading ? "Asking the monitor…" : "Try again"}
+          {loading ? t("inputs.askingShort") : t("common.tryAgain")}
         </Button>
       )}
 
       {view?.supported && view.markedUnsupported && (
         <div className="flex flex-col gap-2 text-sm text-text-muted">
-          <p>Input switching is hidden for this monitor: it did not switch when tested.</p>
+          <p>{t("inputs.hidden")}</p>
           <Button size="sm" className="self-start" disabled={busy} onClick={() => run(InputService.SetInputsUnsupported(monitorId, false).then(load))}>
-            Show again
+            {t("inputs.showAgain")}
           </Button>
         </div>
       )}
@@ -167,20 +170,19 @@ export function MonitorInputs({ monitorId }: { monitorId: string }) {
       {view?.supported && !view.markedUnsupported && (
         <>
           <p className="text-xs text-text-subtle">
-            Name what is connected to each input. <em>Test</em> switches the monitor, then back to this PC after 10 seconds unless you keep it. Names in brackets come from the
-            standard and may not match the labels on the monitor.
+            {rich("inputs.help", { test: <em>{t("inputs.test")}</em> })}
           </p>
           <ul className="flex flex-col gap-2">
             {inputs.map((i) => (
               <li key={i.value} className="flex flex-col gap-1">
                 <span className="flex items-center gap-2 text-xs text-text-muted">
-                  [{i.standardName || "unknown"}] {hex(i.value)}
-                  {i.current && <span className="text-accent">· showing now</span>}
+                  [{i.standardName || t("details.unknownValue")}] {hex(i.value)}
+                  {i.current && <span className="text-accent">· {t("inputs.showingNow")}</span>}
                 </span>
                 <div className="flex gap-2">
                   <NameField monitorId={monitorId} input={i} onSaved={load} onError={setError} />
                   <Button size="sm" disabled={busy || running || i.current} onClick={() => run(InputService.TestInput(monitorId, i.value).then(setTest))}>
-                    Test
+                    {t("inputs.test")}
                   </Button>
                 </div>
               </li>
@@ -191,22 +193,22 @@ export function MonitorInputs({ monitorId }: { monitorId: string }) {
 
       {test?.state === "reverting" && (
         <p role="status" className="rounded-md border border-border-strong bg-surface p-3 text-sm">
-          Switching back to <strong>{inputLabel(inputs, test.from)}</strong>…
+          {rich("inputs.switchingBack", { input: <strong>{inputLabel(inputs, test.from)}</strong> })}
         </p>
       )}
       {test && test.state === "running" && (
         <div role="status" className="flex flex-col gap-2 rounded-md border border-border-strong bg-surface p-3 text-sm">
           <p>
-            Showing <strong>{inputLabel(inputs, test.to)}</strong>. Back to {inputLabel(inputs, test.from)} in {left ?? "…"} s.
+            {rich("inputs.showing", { input: <strong>{inputLabel(inputs, test.to)}</strong>, from: inputLabel(inputs, test.from), seconds: left ?? "…" })}
           </p>
           <div className="flex gap-2">
             <Button size="sm" variant="accent" disabled={busy} onClick={() => run(InputService.KeepInput().then(setTest))}>
               <Checkmark16Regular aria-hidden />
-              Keep
+              {t("inputs.keep")}
             </Button>
             <Button size="sm" disabled={busy} onClick={() => run(InputService.RevertInput().then(setTest))}>
               <ArrowUndo16Regular aria-hidden />
-              Switch back now
+              {t("inputs.switchBackNow")}
             </Button>
           </div>
         </div>
@@ -215,10 +217,10 @@ export function MonitorInputs({ monitorId }: { monitorId: string }) {
         <div role="alert" className="flex flex-col gap-2 rounded-md border border-warning/40 p-3 text-sm">
           <p className="flex items-start gap-2 text-warning">
             <Warning16Regular className="mt-0.5 shrink-0" aria-hidden />
-            The monitor did not switch. {test.message}
+            {t("inputs.notSwitched", { message: test.message ?? "" })}
           </p>
           <Button size="sm" className="self-start" disabled={busy} onClick={() => run(InputService.SetInputsUnsupported(monitorId, true).then(load))}>
-            Hide inputs for this monitor
+            {t("inputs.hide")}
           </Button>
         </div>
       )}
@@ -227,8 +229,8 @@ export function MonitorInputs({ monitorId }: { monitorId: string }) {
           {test.message}
         </p>
       )}
-      {test?.state === "kept" && <p className="text-sm text-text-muted">The monitor stays on {inputLabel(inputs, test.to)}.</p>}
-      {test?.state === "reverted" && <p className="text-sm text-text-muted">Back on {inputLabel(inputs, test.from)}.</p>}
+      {test?.state === "kept" && <p className="text-sm text-text-muted">{t("inputs.kept", { input: inputLabel(inputs, test.to) })}</p>}
+      {test?.state === "reverted" && <p className="text-sm text-text-muted">{t("inputs.reverted", { input: inputLabel(inputs, test.from) })}</p>}
     </Card>
   );
 }

@@ -61,13 +61,13 @@ export default function App() {
       .then((v) => {
         if (!onlyFirstTime || !v.welcomeSeen) setWelcome({ timeout: v.confirmTimeoutSeconds, switcher: v.switcherHotkey });
       })
-      .catch((err: unknown) => setNotice(errorNotice(err, "Could not read the settings")));
+      .catch((err: unknown) => setNotice(errorNotice(err, t("error.readSettings"))));
   useEffect(() => {
     void openWelcome(true);
   }, []);
   const closeWelcome = () => {
     setWelcome(undefined);
-    SettingsService.SetWelcomeSeen(true).catch((err: unknown) => setNotice(errorNotice(err, "Could not save that the welcome screen was closed")));
+    SettingsService.SetWelcomeSeen(true).catch((err: unknown) => setNotice(errorNotice(err, t("error.saveWelcome"))));
   };
   useEffect(
     () =>
@@ -94,7 +94,7 @@ export default function App() {
     <TooltipProvider delayDuration={300}>
       {welcome && <Welcome timeout={welcome.timeout} switcher={welcome.switcher} onClose={closeWelcome} />}
       <div className="flex h-full">
-        <nav aria-label="Main" className="flex w-52 shrink-0 flex-col gap-1 p-2 pt-4">
+        <nav aria-label={t("nav.label")} className="flex w-52 shrink-0 flex-col gap-1 p-2 pt-4">
           <div className="mb-3 flex items-center gap-2 px-3 font-display text-base font-semibold">
             <AppMark className="size-5 shrink-0" />
             ScreenOps
@@ -113,7 +113,7 @@ export default function App() {
               {t(label)}
             </button>
           ))}
-          <div className="mt-auto px-3 pb-1 text-[11px] text-text-subtle">{version && `Version ${version}`}</div>
+          <div className="mt-auto px-3 pb-1 text-[11px] text-text-subtle">{version && t("nav.version", { version })}</div>
         </nav>
         <main
           ref={mainRef}

@@ -8,6 +8,7 @@ import { LayoutEditor } from "@/components/LayoutEditor";
 import { MonitorDetails } from "@/components/MonitorDetails";
 import { ProfileInput } from "@/components/ProfileInput";
 import { ProfileSummary } from "@/components/ProfileSummary";
+import { useT } from "@/i18n";
 import { useExperimentalInputs } from "@/hooks/useExperimentalInputs";
 import { fromLayout, moveTo, problems, toEdits, type EditMonitor } from "@/lib/editor";
 import { ProfileService } from "../../bindings/github.com/nycholasmarques/screenops/services";
@@ -19,6 +20,7 @@ import type { ProfileLayout } from "../../bindings/github.com/nycholasmarques/sc
  * profile file; Windows is not touched.
  */
 export function ProfileEditor({ id, onClose }: { id: string; onClose: (saved?: string) => void }) {
+  const t = useT();
   const [layout, setLayout] = useState<ProfileLayout>();
   const [loadError, setLoadError] = useState<ErrorDetail>();
   const [original, setOriginal] = useState<EditMonitor[]>([]);
@@ -63,10 +65,10 @@ export function ProfileEditor({ id, onClose }: { id: string; onClose: (saved?: s
         <div>
           <Button variant="subtle" size="sm" onClick={() => onClose()} className="-ml-2 mb-1">
             <ArrowLeft20Regular aria-hidden />
-            Profiles
+            {t("nav.profiles")}
           </Button>
-          <h1 className="font-display text-[28px] leading-9 font-semibold">{layout ? `Edit “${layout.name}”` : "Edit profile"}</h1>
-          <p className="text-text-muted">Changes are saved to the profile only. Windows is not changed until you apply the profile.</p>
+          <h1 className="font-display text-[28px] leading-9 font-semibold">{layout ? t("editorPage.title", { name: layout.name }) : t("editorPage.titleEmpty")}</h1>
+          <p className="text-text-muted">{t("editorPage.subtitle")}</p>
         </div>
       </header>
 
@@ -74,12 +76,12 @@ export function ProfileEditor({ id, onClose }: { id: string; onClose: (saved?: s
         <Card role="alert" className="flex items-start gap-3 border-danger/40 p-4">
           <ErrorCircle20Regular className="mt-0.5 text-danger" aria-hidden />
           <div className="flex-1 text-sm">
-            <p>Could not open the profile: {loadError.what}</p>
+            <p>{t("editorPage.openError", { error: loadError.what })}</p>
             <ErrorDetails detail={loadError} />
           </div>
         </Card>
       )}
-      {readOnly && <p className="text-sm text-warning">This profile was saved by a newer ScreenOps and is read-only here.</p>}
+      {readOnly && <p className="text-sm text-warning">{t("editorPage.readOnly")}</p>}
 
       {layout && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_18rem]">
@@ -109,10 +111,10 @@ export function ProfileEditor({ id, onClose }: { id: string; onClose: (saved?: s
       {layout && edited.length > 0 && <ProfileSummary rows={edited.map((m) => ({ key: m.id, title: m.name, m }))} unlistedPolicy={layout.unlistedPolicy} />}
 
       {layout && (
-        <div role="region" aria-label="Save profile" className="fixed right-6 bottom-4 left-[14.5rem] z-20">
+        <div role="region" aria-label={t("editorPage.save")} className="fixed right-6 bottom-4 left-[14.5rem] z-20">
           <Card className="flex flex-wrap items-center gap-3 bg-layer px-4 py-3 shadow-lg">
             <div className="min-w-60 flex-1">
-              <p className="font-semibold">{dirty ? "Unsaved changes" : "No changes"}</p>
+              <p className="font-semibold">{dirty ? t("editorPage.unsaved") : t("editorPage.noChanges")}</p>
               {saveError ? (
                 <p role="alert" className="text-xs text-danger">
                   {saveError.what}
@@ -125,14 +127,14 @@ export function ProfileEditor({ id, onClose }: { id: string; onClose: (saved?: s
                   ))}
                 </ul>
               ) : (
-                <p className="text-xs text-text-muted">The layout is valid.</p>
+                <p className="text-xs text-text-muted">{t("editorPage.valid")}</p>
               )}
             </div>
             <Button onClick={() => onClose()} disabled={saving}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button variant="accent" onClick={save} disabled={!dirty || readOnly || saving || issues.length > 0}>
-              Save profile
+              {t("editorPage.save")}
             </Button>
           </Card>
         </div>

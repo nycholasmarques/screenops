@@ -17,6 +17,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { LayoutPreview } from "@/components/LayoutPreview";
 import { applyPlan, statusLabel } from "@/lib/profiles";
 import { unlistedSummary } from "@/lib/wizard";
+import { useT } from "@/i18n";
 import type { DisplayView, ProfileView } from "../../bindings/github.com/nycholasmarques/screenops/services/models";
 
 interface Props {
@@ -38,18 +39,19 @@ interface Props {
 const statusTone = (d: DisplayView) => (d.status === "exact" ? "text-text-muted" : d.status === "missing" && !d.enabled ? "text-text-subtle" : "text-warning");
 
 function DisplayRow({ d }: { d: DisplayView }) {
+  const t = useT();
   const details = d.enabled
-    ? [d.mode, d.orientation !== undefined && d.orientation !== null ? `${d.orientation}°` : undefined, d.position ? `at ${d.position}` : undefined].filter(Boolean).join(" · ")
-    : "Off in Windows";
+    ? [d.mode, d.orientation !== undefined && d.orientation !== null ? `${d.orientation}°` : undefined, d.position ? t("profileCard.at", { position: d.position }) : undefined].filter(Boolean).join(" · ")
+    : t("profileCard.offInWindows");
   const input =
     d.inputSource !== undefined && d.inputSource !== null
-      ? `ScreenOps switches its input to ${d.inputName || `0x${d.inputSource.toString(16).toUpperCase().padStart(2, "0")}`}`
+      ? t("profileCard.switchesInput", { input: d.inputName || `0x${d.inputSource.toString(16).toUpperCase().padStart(2, "0")}` })
       : undefined;
   return (
     <li className="flex items-start justify-between gap-3 py-1.5 text-sm">
       <div className="min-w-0">
         <p className="flex items-center gap-1.5 truncate">
-          {d.primary && <Star12Filled className="text-accent" aria-label="Primary" />}
+          {d.primary && <Star12Filled className="text-accent" aria-label={t("monitor.primary")} />}
           <span className="truncate">{d.label}</span>
         </p>
         <p className="truncate text-xs text-text-muted">{input ? `${details} · ${input}` : details}</p>
@@ -75,29 +77,30 @@ function IconAction({ label, onClick, disabled, children }: { label: string; onC
 }
 
 export function ProfileCard({ profile: p, disabled, blockedReason, onApply, onRename, onDuplicate, onExport, onDelete, onEdit, onSaveTemplate, onToggleFavorite }: Props) {
+  const t = useT();
   const plan = applyPlan(p);
-  const applyReason = blockedReason ?? (plan.kind === "blocked" ? plan.reason : plan.kind === "current" ? "Already the current configuration." : undefined);
+  const applyReason = blockedReason ?? (plan.kind === "blocked" ? plan.reason : plan.kind === "current" ? t("profileCard.alreadyCurrent") : undefined);
   const missing = p.missingEnabled ?? [];
 
   const apply = (
     <Button variant="accent" onClick={onApply} disabled={disabled || !!applyReason}>
       <Play20Regular aria-hidden />
-      Apply
+      {t("common.apply")}
     </Button>
   );
 
   return (
-    <Card className={`flex flex-col gap-3 p-4 ${p.current ? "border-accent/60" : ""}`} aria-label={`Profile ${p.name}`}>
+    <Card className={`flex flex-col gap-3 p-4 ${p.current ? "border-accent/60" : ""}`} aria-label={t("profileCard.label", { name: p.name })}>
       <header className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h2 className="truncate font-display text-base font-semibold">{p.name}</h2>
           {p.description && <p className="mt-0.5 text-sm text-text-muted">{p.description}</p>}
         </div>
         <div className="flex shrink-0 flex-wrap justify-end gap-1">
-          {p.current && <Badge variant="accent">Current</Badge>}
-          {p.readOnly && <Badge variant="warning">Read-only</Badge>}
-          {missing.length > 0 && <Badge variant={p.missingPrimary ? "danger" : "warning"}>{missing.length} missing</Badge>}
-          {p.needsChoice && <Badge variant="warning">Needs confirmation</Badge>}
+          {p.current && <Badge variant="accent">{t("profileCard.current")}</Badge>}
+          {p.readOnly && <Badge variant="warning">{t("profileCard.readOnly")}</Badge>}
+          {missing.length > 0 && <Badge variant={p.missingPrimary ? "danger" : "warning"}>{t("profileCard.missing", { count: missing.length })}</Badge>}
+          {p.needsChoice && <Badge variant="warning">{t("profileCard.needsChoice")}</Badge>}
         </div>
       </header>
 
@@ -116,17 +119,17 @@ export function ProfileCard({ profile: p, disabled, blockedReason, onApply, onRe
       ))}
       {!p.current && (p.differences?.length ?? 0) > 0 && !p.readOnly && (
         <p className="text-xs text-text-muted">
-          {p.differences!.length} difference{p.differences!.length === 1 ? "" : "s"} from now: {p.differences![0]}
+          {t("profileCard.differences", { count: p.differences!.length, first: p.differences![0]! })}
           {p.differences!.length > 1 ? "…" : ""}
         </p>
       )}
-      <p className="text-xs text-text-subtle">Monitors not in this profile: {unlistedSummary(p.unlistedPolicy)}</p>
+      <p className="text-xs text-text-subtle">{t("summary.unlisted", { what: unlistedSummary(p.unlistedPolicy) })}</p>
 
       <footer className="mt-auto flex items-center justify-between gap-2 pt-1">
         {applyReason ? (
           <Tooltip>
             <TooltipTrigger asChild>
-              <span tabIndex={0} aria-label={`Apply: ${applyReason}`}>
+              <span tabIndex={0} aria-label={`${t("common.apply")}: ${applyReason}`}>
                 {apply}
               </span>
             </TooltipTrigger>
@@ -136,25 +139,25 @@ export function ProfileCard({ profile: p, disabled, blockedReason, onApply, onRe
           apply
         )}
         <div className="flex gap-0.5">
-          <IconAction label={p.favorite ? "Remove from Dashboard favorites" : "Add to Dashboard favorites"} onClick={onToggleFavorite} disabled={disabled}>
+          <IconAction label={p.favorite ? t("profileCard.unfavorite") : t("profileCard.favorite")} onClick={onToggleFavorite} disabled={disabled}>
             {p.favorite ? <Star20Filled className="text-accent" aria-hidden /> : <Star20Regular aria-hidden />}
           </IconAction>
-          <IconAction label="Edit layout" onClick={onEdit} disabled={disabled || p.readOnly}>
+          <IconAction label={t("profileCard.edit")} onClick={onEdit} disabled={disabled || p.readOnly}>
             <Edit20Regular aria-hidden />
           </IconAction>
-          <IconAction label="Rename" onClick={onRename} disabled={disabled || p.readOnly}>
+          <IconAction label={t("details.rename")} onClick={onRename} disabled={disabled || p.readOnly}>
             <Rename20Regular aria-hidden />
           </IconAction>
-          <IconAction label="Duplicate" onClick={onDuplicate} disabled={disabled}>
+          <IconAction label={t("profileCard.duplicate")} onClick={onDuplicate} disabled={disabled}>
             <Copy20Regular aria-hidden />
           </IconAction>
-          <IconAction label="Save as template" onClick={onSaveTemplate} disabled={disabled}>
+          <IconAction label={t("profileCard.saveTemplate")} onClick={onSaveTemplate} disabled={disabled}>
             <SaveCopy20Regular aria-hidden />
           </IconAction>
-          <IconAction label="Export" onClick={onExport} disabled={disabled}>
+          <IconAction label={t("profileCard.export")} onClick={onExport} disabled={disabled}>
             <ArrowDownload20Regular aria-hidden />
           </IconAction>
-          <IconAction label="Delete" onClick={onDelete} disabled={disabled}>
+          <IconAction label={t("common.delete")} onClick={onDelete} disabled={disabled}>
             <Delete20Regular aria-hidden />
           </IconAction>
         </div>

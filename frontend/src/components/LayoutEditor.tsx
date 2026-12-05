@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Star12Filled } from "@fluentui/react-icons";
+import { t as translate, useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { useElementSize } from "@/hooks/useElementSize";
 import { isPortrait, rectOf, type EditMonitor } from "@/lib/editor";
@@ -34,11 +35,11 @@ interface Drag {
 }
 
 export function describeEdit(m: EditMonitor): string {
-  const parts = [`Monitor ${m.index}`, m.name];
-  if (m.resolution) parts.push(`${m.resolution.width} by ${m.resolution.height}`);
-  parts.push(isPortrait(m.orientation) ? "portrait" : "landscape");
-  if (m.primary) parts.push("primary");
-  parts.push(`position ${m.x}, ${m.y}`);
+  const parts = [translate("monitor.number", { n: m.index }), m.name];
+  if (m.resolution) parts.push(translate("monitor.size", { width: m.resolution.width, height: m.resolution.height }));
+  parts.push(translate(isPortrait(m.orientation) ? "monitor.a11y.portrait" : "monitor.a11y.landscape"));
+  if (m.primary) parts.push(translate("monitor.a11y.primary"));
+  parts.push(translate("monitor.a11y.position", { x: m.x, y: m.y }));
   return parts.join(", ");
 }
 
@@ -50,6 +51,7 @@ export function describeEdit(m: EditMonitor): string {
  * aligned position, Esc cancels a drag.
  */
 export function LayoutEditor({ monitors, selectedId, onSelect, onMove, disabled }: Props) {
+  const tr = useT(); // "t" is the view transform in this component
   const [ref, size] = useElementSize<HTMLDivElement>();
   const [drag, setDrag] = useState<Drag>();
   const dragRef = useRef<Drag>(undefined);
@@ -129,7 +131,7 @@ export function LayoutEditor({ monitors, selectedId, onSelect, onMove, disabled 
         ref={ref}
         className="relative h-80 touch-none overflow-hidden rounded-md border border-border bg-canvas"
         role="group"
-        aria-label="Monitor layout editor. Select a monitor and use the arrow keys to move it; Shift and an arrow key jumps to the next aligned position."
+        aria-label={tr("editor.canvasLabel")}
       >
         {rects.map(({ m, r }) => {
           const isDragged = drag?.moved && drag.id === m.id;
@@ -185,21 +187,21 @@ export function LayoutEditor({ monitors, selectedId, onSelect, onMove, disabled 
         ))}
         {drag?.moved && !drag.snapped && (
           <p role="status" className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-sm bg-layer px-3 py-1 text-xs text-warning">
-            No valid position here: moving this monitor would leave a gap. It goes back when you release.
+            {tr("editor.noValidPosition")}
           </p>
         )}
-        {rects.length === 0 && <p className="absolute inset-0 flex items-center justify-center text-text-muted">No enabled monitors.</p>}
+        {rects.length === 0 && <p className="absolute inset-0 flex items-center justify-center text-text-muted">{tr("editor.noEnabled")}</p>}
       </div>
 
       {off.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2" aria-label="Disabled monitors">
-          <span className="text-xs text-text-muted">Disabled:</span>
+        <div className="flex flex-wrap items-center gap-2" aria-label={tr("editor.disabledLabel")}>
+          <span className="text-xs text-text-muted">{tr("editor.disabled")}</span>
           {off.map((m) => (
             <button
               key={m.id}
               type="button"
               onClick={() => onSelect(m.id)}
-              aria-label={`Monitor ${m.index}, ${m.name}, disabled`}
+              aria-label={tr("editor.disabledMonitor", { n: m.index, name: m.name })}
               aria-pressed={m.id === selectedId}
               className={cn(
                 "rounded-md border border-dashed px-3 py-1.5 text-xs text-text-muted hover:bg-surface-hover",

@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useElementSize } from "@/hooks/useElementSize";
 import { Star12Filled } from "@fluentui/react-icons";
+import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { fitToViewport } from "@/lib/geometry";
 import type { DisplayView } from "../../bindings/github.com/nycholasmarques/screenops/services/models";
@@ -16,6 +17,7 @@ const MIN_HEIGHT = 144;
 const MAX_HEIGHT = 240;
 
 export function LayoutPreview({ displays, className }: { displays: DisplayView[]; className?: string }) {
+  const t = useT();
   const [ref, size] = useElementSize<HTMLDivElement>();
   const on = displays.filter((d) => d.enabled && d.bounds);
   const off = displays.filter((d) => !d.enabled);
@@ -34,11 +36,11 @@ export function LayoutPreview({ displays, className }: { displays: DisplayView[]
     const fit = ((size.width - PADDING * 2) * (maxY - minY)) / (maxX - minX) + PADDING * 2;
     return Math.round(Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, fit)));
   }, [on, size.width]);
-  const described = on.map((d) => `${d.label}${d.primary ? " (primary)" : ""}${d.status === "missing" ? ", not connected" : ""}`).join("; ");
+  const described = on.map((d) => `${d.label}${d.primary ? ` (${t("monitor.a11y.primary")})` : ""}${d.status === "missing" ? `, ${t("preview.notConnected")}` : ""}`).join("; ");
 
   return (
     <div className={className}>
-      <div ref={ref} style={{ height }} className="relative overflow-hidden rounded-md border border-border bg-canvas" role="img" aria-label={`Layout preview: ${described || "no monitors on"}`}>
+      <div ref={ref} style={{ height }} className="relative overflow-hidden rounded-md border border-border bg-canvas" role="img" aria-label={t("preview.label", { monitors: described || t("preview.noneOn") })}>
         {layout.tiles.map((tile) => {
           const d = on.find((x) => x.monitorId === tile.id)!;
           const missing = d.status === "missing";
@@ -53,7 +55,7 @@ export function LayoutPreview({ displays, className }: { displays: DisplayView[]
                 missing ? "border-dashed border-warning/70 bg-warning/5" : "border-border-strong bg-surface-strong",
               )}
               style={{ left: tile.left, top: tile.top, width: tile.width, height: tile.height }}
-              title={`${d.label}${d.mode ? ` · ${d.mode}` : ""}${missing ? " · not connected" : ""}`}
+              title={`${d.label}${d.mode ? ` · ${d.mode}` : ""}${missing ? ` · ${t("preview.notConnected")}` : ""}`}
             >
               <span className="flex items-center gap-0.5 font-display text-sm leading-none font-semibold">
                 {number}
@@ -64,13 +66,13 @@ export function LayoutPreview({ displays, className }: { displays: DisplayView[]
                     <span className="max-h-full min-h-0 truncate py-1 text-[11px] leading-tight font-medium [writing-mode:vertical-rl]">{d.label}</span>
                   )
                 : tile.width >= 44 && tile.height >= 36 && <span className="max-w-full truncate px-1 text-[11px] leading-tight font-medium">{d.label}</span>}
-              {missing && tile.height >= 44 && <span className="text-[10px] text-warning">missing</span>}
+              {missing && tile.height >= 44 && <span className="text-[10px] text-warning">{t("preview.missing")}</span>}
             </div>
           );
         })}
-        {on.length === 0 && <p className="absolute inset-0 flex items-center justify-center text-xs text-text-muted">No monitor on</p>}
+        {on.length === 0 && <p className="absolute inset-0 flex items-center justify-center text-xs text-text-muted">{t("preview.noMonitorOn")}</p>}
       </div>
-      {off.length > 0 && <p className="mt-1.5 text-xs text-text-subtle">Off: {off.map((d) => d.label).join(", ")}</p>}
+      {off.length > 0 && <p className="mt-1.5 text-xs text-text-subtle">{t("preview.off", { monitors: off.map((d) => d.label).join(", ") })}</p>}
     </div>
   );
 }

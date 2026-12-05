@@ -103,10 +103,10 @@ export function Settings({ onShowWelcome }: { onShowWelcome: () => void }) {
       .catch((err: unknown) => setNotice(errorNotice(err)));
     SettingsService.Autostart()
       .then(setAutostart)
-      .catch((err: unknown) => setNotice(errorNotice(err, "Could not read the start-with-Windows setting")));
+      .catch((err: unknown) => setNotice(errorNotice(err, t("error.readAutostart"))));
     ProfileService.ListProfiles()
       .then((v) => setProfiles(v.profiles ?? []))
-      .catch((err: unknown) => setNotice(errorNotice(err, "Could not list the profiles")));
+      .catch((err: unknown) => setNotice(errorNotice(err, t("error.listProfiles"))));
     // Hotkeys are registered after start-up; refused ones arrive here.
     return Events.On("settings:changed", (ev) => setView(ev.data as SettingsView));
   }, []);
@@ -155,18 +155,18 @@ export function Settings({ onShowWelcome }: { onShowWelcome: () => void }) {
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-5 p-6">
       <header>
-        <h1 className="font-display text-[28px] leading-9 font-semibold">Settings</h1>
+        <h1 className="font-display text-[28px] leading-9 font-semibold">{t("nav.settings")}</h1>
         {view && <p className="truncate font-mono text-xs text-text-subtle">{view.file}</p>}
       </header>
 
-      {loadError && <Notice notice={{ kind: "error", text: `Could not read the settings: ${loadError}` }} onDismiss={() => setLoadError(undefined)} />}
+      {loadError && <Notice notice={{ kind: "error", text: `${t("error.readSettings")}: ${loadError}` }} onDismiss={() => setLoadError(undefined)} />}
       {view?.loadError && (
         <Card role="alert" className="flex items-start gap-3 border-warning/40 p-4">
           <Warning16Regular className="mt-1 text-warning" aria-hidden />
           <div className="flex-1 text-sm">
-            <p className="font-semibold">The settings file could not be used; the defaults are in effect.</p>
+            <p className="font-semibold">{t("settings.loadError")}</p>
             <p className="mt-1 font-mono text-xs text-text-muted">{view.loadError}</p>
-            <p className="mt-1 text-text-muted">Changing any setting below saves a new file (the old one is kept as settings.json.bak).</p>
+            <p className="mt-1 text-text-muted">{t("settings.loadErrorHelp")}</p>
           </div>
         </Card>
       )}
@@ -197,8 +197,8 @@ export function Settings({ onShowWelcome }: { onShowWelcome: () => void }) {
           </Section>
 
           <Section
-            title="Confirmation timeout"
-            description="After a display change, how long ScreenOps waits for you to keep it before restoring the previous settings. Applies to the next change; the command-line tool keeps its own --timeout."
+            title={t("settings.timeout.title")}
+            description={t("settings.timeout.description")}
           >
             <div className="flex items-center gap-2">
               <input
@@ -206,7 +206,7 @@ export function Settings({ onShowWelcome }: { onShowWelcome: () => void }) {
                 type="number"
                 min={view.minConfirmTimeout}
                 max={view.maxConfirmTimeout}
-                aria-label={`Confirmation timeout in seconds, ${view.minConfirmTimeout} to ${view.maxConfirmTimeout}`}
+                aria-label={t("settings.timeout.label", { min: view.minConfirmTimeout, max: view.maxConfirmTimeout })}
                 className="h-8 w-24 rounded-sm border border-border bg-surface-strong px-2 text-sm text-text"
                 value={timeout}
                 onChange={(e) => setTimeoutText(e.target.value)}
@@ -214,23 +214,20 @@ export function Settings({ onShowWelcome }: { onShowWelcome: () => void }) {
                 onKeyDown={(e) => e.key === "Enter" && commitTimeout()}
               />
               <span className="text-sm text-text-muted">
-                seconds ({view.minConfirmTimeout}–{view.maxConfirmTimeout})
+                {t("settings.timeout.unit", { min: view.minConfirmTimeout, max: view.maxConfirmTimeout })}
               </span>
             </div>
           </Section>
 
           <Section
-            title="Hotkeys"
-            description="Work from any app, also with the window closed. They do not work while an app running as administrator, or the sign-in screen, has the focus."
+            title={t("settings.hotkeys.title")}
+            description={t("settings.hotkeys.description")}
           >
             {hotkeyErrors.length > 0 && (
               <div role="alert" className="flex items-start gap-2 rounded-sm border border-warning/40 p-3 text-sm">
                 <Warning16Regular className="mt-0.5 text-warning" aria-hidden />
                 <div>
-                  <p>
-                    Windows refused {hotkeyErrors.length === 1 ? "this saved hotkey" : "these saved hotkeys"}; another program probably uses{" "}
-                    {hotkeyErrors.length === 1 ? "it" : "them"}:
-                  </p>
+                  <p>{t("settings.hotkeys.refused", { count: hotkeyErrors.length })}</p>
                   <ul className="mt-1 font-mono text-xs text-text-muted">
                     {hotkeyErrors.map(([hk, why]) => (
                       <li key={hk}>
@@ -242,13 +239,13 @@ export function Settings({ onShowWelcome }: { onShowWelcome: () => void }) {
               </div>
             )}
             <div className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 text-sm">
-              <span>Open the quick switcher</span>
-              <HotkeyInput label="Quick switcher" value={view.switcherHotkey} disabled={hotkeyBusy} onChange={(hk) => setHotkey(SettingsService.SetSwitcherHotkey(hk))} />
+              <span>{t("settings.hotkeys.switcher")}</span>
+              <HotkeyInput label={t("settings.hotkeys.switcherLabel")} value={view.switcherHotkey} disabled={hotkeyBusy} onChange={(hk) => setHotkey(SettingsService.SetSwitcherHotkey(hk))} />
               {profiles.map((p) => (
                 <div key={p.id} className="contents">
-                  <span className="truncate">Apply “{p.name}”</span>
+                  <span className="truncate">{t("settings.hotkeys.apply", { name: p.name })}</span>
                   <HotkeyInput
-                    label={`Apply ${p.name}`}
+                    label={t("settings.hotkeys.apply", { name: p.name })}
                     value={view.profileHotkeys?.[p.id] ?? ""}
                     disabled={hotkeyBusy}
                     onChange={(hk) => setHotkey(SettingsService.SetProfileHotkey(p.id, hk))}
@@ -256,12 +253,12 @@ export function Settings({ onShowWelcome }: { onShowWelcome: () => void }) {
                 </div>
               ))}
             </div>
-            <p className="text-xs text-text-subtle">Click a field and press the combination (Ctrl, Alt or Win plus a letter, digit or F1–F24). Backspace removes it.</p>
+            <p className="text-xs text-text-subtle">{t("settings.hotkeys.help")}</p>
           </Section>
 
           <Section
-            title="Start with Windows"
-            description="ScreenOps starts in the notification area when you sign in, so the hotkeys work right away. Moving ScreenOps.exe to another folder removes the effect; turn it on again from there."
+            title={t("settings.autostart.title")}
+            description={t("settings.autostart.description")}
           >
             <label className="flex items-center gap-2 text-sm">
               <input
@@ -275,11 +272,11 @@ export function Settings({ onShowWelcome }: { onShowWelcome: () => void }) {
                     .catch((err: unknown) => setNotice(errorNotice(err)))
                 }
               />
-              Start ScreenOps when I sign in to Windows
+              {t("settings.autostart.label")}
             </label>
           </Section>
 
-          <Section title="Closing the window" description="ScreenOps can keep running in the notification area, so the tray menu keeps working with the window closed.">
+          <Section title={t("settings.close.title")} description={t("settings.close.description")}>
             <label className="flex items-center gap-2 text-sm">
               <input
                 type="checkbox"
@@ -287,14 +284,14 @@ export function Settings({ onShowWelcome }: { onShowWelcome: () => void }) {
                 checked={!view.quitOnClose}
                 onChange={(e) => void save(SettingsService.SetQuitOnClose(!e.target.checked))}
               />
-              Keep ScreenOps running in the notification area when the window is closed
+              {t("settings.close.label")}
             </label>
-            <p className="text-xs text-text-subtle">To quit, right-click the ScreenOps icon in the notification area and choose Quit.</p>
+            <p className="text-xs text-text-subtle">{t("settings.close.help")}</p>
           </Section>
 
           <Section
-            title="Input switching (experimental)"
-            description="Switch a monitor between its inputs (PC, console, notebook) over DDC/CI, from the Displays screen. Many monitors do not support it or ignore the command; ScreenOps only sends values the monitor declares."
+            title={t("settings.inputs.title")}
+            description={t("settings.inputs.description")}
           >
             <label className="flex items-center gap-2 text-sm">
               <input
@@ -303,37 +300,37 @@ export function Settings({ onShowWelcome }: { onShowWelcome: () => void }) {
                 checked={view.experimentalInputSwitching}
                 onChange={(e) => void save(SettingsService.SetExperimentalInputSwitching(e.target.checked))}
               />
-              Show monitor inputs on the Displays screen
+              {t("settings.inputs.label")}
             </label>
           </Section>
 
-          <Section title="Help" description="A short tour of the screens, profiles, undo and hotkeys.">
+          <Section title={t("settings.help.title")} description={t("settings.help.description")}>
             <div>
-              <Button onClick={onShowWelcome}>Show welcome screen</Button>
+              <Button onClick={onShowWelcome}>{t("settings.help.welcome")}</Button>
             </div>
           </Section>
 
           <Section
-            title="Troubleshooting"
-            description="Logs stay on this computer. The diagnostics file holds the display topology and the app version, without monitor serial numbers."
+            title={t("settings.troubleshooting.title")}
+            description={t("settings.troubleshooting.description")}
           >
             <div className="flex flex-wrap gap-2">
               <Button onClick={() => SettingsService.OpenLogsFolder().catch((err: unknown) => setNotice(errorNotice(err)))}>
                 <Folder20Regular aria-hidden />
-                Open logs folder
+                {t("settings.troubleshooting.logs")}
               </Button>
               <Button
                 disabled={working}
                 onClick={() => {
                   setWorking(true);
                   SettingsService.ExportDiagnostics()
-                    .then((path) => path && setNotice({ kind: "success", text: `Diagnostics saved to ${path}` }))
+                    .then((path) => path && setNotice({ kind: "success", text: t("settings.troubleshooting.saved", { path }) }))
                     .catch((err: unknown) => setNotice(errorNotice(err)))
                     .finally(() => setWorking(false));
                 }}
               >
                 <DocumentArrowDown20Regular aria-hidden />
-                Export diagnostics…
+                {t("settings.troubleshooting.export")}
               </Button>
             </div>
           </Section>

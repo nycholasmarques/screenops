@@ -15,11 +15,13 @@ import { useSnapshot } from "@/hooks/useSnapshot";
 import { useDisplayChange, errorNotice } from "@/hooks/useDisplayChange";
 import { fromSnapshot, moveTo, problems, toChanges, toEdits, type EditMonitor } from "@/lib/editor";
 import { useNicknames } from "@/hooks/useNicknames";
+import { useT } from "@/i18n";
 import { ChangeService, DisplayService, ProfileService } from "../../bindings/github.com/nycholasmarques/screenops/services";
 import type { Preview } from "../../bindings/github.com/nycholasmarques/screenops/services/models";
 
 
 export function Displays() {
+  const t = useT();
   const { state, refresh } = useSnapshot();
   const change = useDisplayChange(refresh);
   const snapshot = state.snapshot;
@@ -46,7 +48,7 @@ export function Displays() {
   dirtyRef.current = dirty;
   useEffect(() => {
     if (dirtyRef.current && !applying.current) {
-      change.notify({ kind: "info", text: "Windows reported a display change, so the layout was reloaded and your unapplied edits were discarded." });
+      change.notify({ kind: "info", text: t("displays.reloaded") });
     }
     applying.current = false;
     setEdited(original);
@@ -72,32 +74,32 @@ export function Displays() {
   const apply = () => {
     setPreview(undefined);
     applying.current = true;
-    change.run(() => ChangeService.ApplyTopology({ schemaVersion: 1, monitors: changes }), "Applying the new layout…");
+    change.run(() => ChangeService.ApplyTopology({ schemaVersion: 1, monitors: changes }), t("displays.applying"));
   };
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-5 p-6 pb-24">
       <header className="flex items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-[28px] leading-9 font-semibold">Displays</h1>
+          <h1 className="font-display text-[28px] leading-9 font-semibold">{t("nav.displays")}</h1>
           <p className="text-text-muted" aria-live="polite">
-            {cs.status === "applying" ? cs.label : "Drag the monitors, or select one and change its settings. Nothing changes in Windows until you apply."}
+            {cs.status === "applying" ? cs.label : t("displays.subtitle")}
           </p>
         </div>
         <div className="flex gap-2">
         <Button
           onClick={() => DisplayService.Identify(nick.names).catch((err: unknown) => change.notify(errorNotice(err)))}
           disabled={!snapshot}
-          title="Show each monitor's number on the monitor itself for 3 seconds"
+          title={t("dashboard.identifyHelp")}
         >
-          Identify
+          {t("welcome.identify")}
         </Button>
-        <Button onClick={() => setSaveAs({ name: "" })} disabled={!snapshot || busy || problems(edited).length > 0} title="Save this layout (applied or not) as a profile">
-          Save as profile…
+        <Button onClick={() => setSaveAs({ name: "" })} disabled={!snapshot || busy || problems(edited).length > 0} title={t("displays.saveAsHelp")}>
+          {t("displays.saveAs")}
         </Button>
-        <Button onClick={refresh} disabled={state.status === "loading" || busy} aria-label="Reload the current layout">
+        <Button onClick={refresh} disabled={state.status === "loading" || busy} aria-label={t("displays.reloadLabel")}>
           <ArrowClockwise20Regular aria-hidden className={state.status === "loading" ? "animate-spin" : undefined} />
-          Reload
+          {t("displays.reload")}
         </Button>
         </div>
       </header>
@@ -106,14 +108,14 @@ export function Displays() {
       {change.interrupted && (
         <Card role="alert" className="flex items-start gap-3 border-warning/40 p-4">
           <Warning16Regular className="mt-1 text-warning" aria-hidden />
-          <p className="flex-1 text-sm">A previous display change was never confirmed. Resolve it on the Dashboard before editing the layout.</p>
+          <p className="flex-1 text-sm">{t("displays.interrupted")}</p>
         </Card>
       )}
       {change.blocked && (
         <Card role="status" className="flex items-start gap-3 border-warning/40 p-4">
           <Warning16Regular className="mt-1 text-warning" aria-hidden />
           <div className="flex-1">
-            <p className="font-semibold">Display changes are disabled in this window</p>
+            <p className="font-semibold">{t("dashboard.blocked")}</p>
             <p className="mt-1 text-sm text-text-muted">{change.blocked}</p>
           </div>
         </Card>
@@ -123,10 +125,10 @@ export function Displays() {
         <Card role="alert" className="flex items-start gap-3 border-danger/40 p-4">
           <ErrorCircle20Regular className="mt-0.5 text-danger" aria-hidden />
           <div className="flex-1">
-            <p className="font-semibold">Could not read the display configuration</p>
+            <p className="font-semibold">{t("dashboard.readError")}</p>
             <p className="mt-1 font-mono text-xs text-text-muted">{state.error}</p>
           </div>
-          <Button onClick={refresh}>Try again</Button>
+          <Button onClick={refresh}>{t("common.tryAgain")}</Button>
         </Card>
       )}
 
@@ -171,11 +173,11 @@ export function Displays() {
       )}
 
       {dirty && (
-        <div role="region" aria-label="Pending changes" className="fixed right-6 bottom-4 left-[14.5rem] z-20">
+        <div role="region" aria-label={t("displays.pendingLabel")} className="fixed right-6 bottom-4 left-[14.5rem] z-20">
           <Card className="flex flex-wrap items-center gap-3 bg-layer px-4 py-3 shadow-lg">
             <div className="min-w-60 flex-1">
               <p className="font-semibold">
-                Pending changes · {changes.length} monitor{changes.length === 1 ? "" : "s"}
+                {t("displays.pending", { count: changes.length })}
               </p>
               {issues.length > 0 ? (
                 <ul className="mt-0.5 text-xs text-warning">
@@ -184,14 +186,14 @@ export function Displays() {
                   ))}
                 </ul>
               ) : (
-                <p className="text-xs text-text-muted">Nothing has been changed in Windows yet.</p>
+                <p className="text-xs text-text-muted">{t("displays.notYet")}</p>
               )}
             </div>
             <Button onClick={() => setEdited(original)} disabled={busy}>
-              Discard
+              {t("displays.discard")}
             </Button>
             <Button variant="accent" onClick={openPreview} disabled={locked || issues.length > 0}>
-              Apply…
+              {t("displays.applyEllipsis")}
             </Button>
           </Card>
         </div>
@@ -199,15 +201,15 @@ export function Displays() {
 
       <AlertDialog open={!!preview} onOpenChange={(open) => !open && setPreview(undefined)}>
         <AlertDialogContent>
-          <AlertDialogTitle>Apply this layout?</AlertDialogTitle>
+          <AlertDialogTitle>{t("displays.preview.title")}</AlertDialogTitle>
           <AlertDialogDescription>
             {preview?.loading
-              ? "Checking the layout with Windows (validate only, nothing is applied)…"
+              ? t("displays.preview.checking")
               : preview?.error
-                ? "The layout could not be checked."
+                ? t("displays.preview.failed")
                 : preview?.result?.error
-                  ? "Windows or ScreenOps rejected this layout. Nothing was changed."
-                  : "Windows accepted this layout. You will have to confirm it, otherwise the current settings come back automatically."}
+                  ? t("displays.preview.rejected")
+                  : t("displays.preview.accepted")}
           </AlertDialogDescription>
           {(preview?.result?.changes?.length ?? 0) > 0 && (
             <ul className="mt-4 space-y-1 text-[13px] text-text-muted">
@@ -227,10 +229,10 @@ export function Displays() {
           )}
           <div className="mt-6 flex justify-end gap-2">
             <AlertDialogCancel asChild>
-              <Button>Cancel</Button>
+              <Button>{t("common.cancel")}</Button>
             </AlertDialogCancel>
             <Button variant="accent" onClick={apply} disabled={!preview || preview.loading || !!preview.error || !!preview.result?.error || locked}>
-              Apply
+              {t("common.apply")}
             </Button>
           </div>
         </AlertDialogContent>
@@ -238,9 +240,9 @@ export function Displays() {
 
       <AlertDialog open={!!saveAs} onOpenChange={(open) => !open && setSaveAs(undefined)}>
         <AlertDialogContent>
-          <AlertDialogTitle>Save layout as a profile</AlertDialogTitle>
+          <AlertDialogTitle>{t("displays.save.title")}</AlertDialogTitle>
           <AlertDialogDescription>
-            Saves the layout shown in the editor{dirty ? ", including the changes you have not applied" : ""}. Windows is not changed.
+            {t(dirty ? "displays.save.bodyDirty" : "displays.save.body")}
           </AlertDialogDescription>
           <form
             className="mt-4 flex flex-col gap-2"
@@ -251,13 +253,13 @@ export function Displays() {
               ProfileService.CreateFromLayout(saveAs.name, "", "", toEdits(edited))
                 .then((p) => {
                   setSaveAs(undefined);
-                  change.notify({ kind: "success", text: `Profile "${p.name}" saved.` });
+                  change.notify({ kind: "success", text: t("profiles.saved", { name: p.name }) });
                 })
                 .catch((err: unknown) => setSaveAs((s) => s && { ...s, busy: false, error: describeError(err) }));
             }}
           >
             <label htmlFor="profile-name" className="text-xs text-text-muted">
-              Name
+              {t("common.name")}
             </label>
             <input
               id="profile-name"
@@ -275,10 +277,10 @@ export function Displays() {
             )}
             <div className="mt-4 flex justify-end gap-2">
               <AlertDialogCancel asChild>
-                <Button type="button">Cancel</Button>
+                <Button type="button">{t("common.cancel")}</Button>
               </AlertDialogCancel>
               <Button type="submit" variant="accent" disabled={!saveAs?.name.trim() || saveAs.busy}>
-                Save
+                {t("common.save")}
               </Button>
             </div>
           </form>

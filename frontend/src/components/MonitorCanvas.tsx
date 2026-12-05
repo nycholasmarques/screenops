@@ -3,6 +3,7 @@ import { useElementSize } from "@/hooks/useElementSize";
 import { Star12Filled } from "@fluentui/react-icons";
 import { cn } from "@/lib/utils";
 import { fitToViewport } from "@/lib/geometry";
+import { useT } from "@/i18n";
 import { describeMonitor, formatRefresh, formatResolution } from "@/lib/monitor";
 import { State, type Monitor } from "../../bindings/github.com/nycholasmarques/screenops/internal/display/models";
 
@@ -18,6 +19,7 @@ interface Props {
  * separate tray below (DESIGN.md §6). The Displays screen edits with LayoutEditor.
  */
 export function MonitorCanvas({ monitors, selectedId, onSelect }: Props) {
+  const t = useT();
   const [ref, size] = useElementSize<HTMLDivElement>();
   const indexById = useMemo(() => new Map(monitors.map((m, i) => [m.id, i + 1])), [monitors]);
   const active = monitors.filter((m) => m.state === State.StateActive && m.bounds);
@@ -36,7 +38,7 @@ export function MonitorCanvas({ monitors, selectedId, onSelect }: Props) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div ref={ref} className="relative h-72 overflow-hidden rounded-md border border-border bg-canvas" role="group" aria-label="Monitor layout">
+      <div ref={ref} className="relative h-72 overflow-hidden rounded-md border border-border bg-canvas" role="group" aria-label={t("canvas.label")}>
         {layout.tiles.map((tile) => {
           const m = active.find((x) => x.id === tile.id)!;
           const idx = indexById.get(m.id) ?? 0;
@@ -70,18 +72,18 @@ export function MonitorCanvas({ monitors, selectedId, onSelect }: Props) {
             </button>
           );
         })}
-        {active.length === 0 && <p className="absolute inset-0 flex items-center justify-center text-text-muted">No active monitors reported by Windows.</p>}
+        {active.length === 0 && <p className="absolute inset-0 flex items-center justify-center text-text-muted">{t("canvas.noActive")}</p>}
       </div>
 
       {disabled.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2" aria-label="Monitors not part of the desktop">
-          <span className="text-xs text-text-muted">Not on the desktop:</span>
+        <div className="flex flex-wrap items-center gap-2" aria-label={t("canvas.offDesktopLabel")}>
+          <span className="text-xs text-text-muted">{t("canvas.offDesktop")}</span>
           {disabled.map((m) => (
             <button
               key={m.id}
               type="button"
               onClick={() => onSelect?.(m.id)}
-              aria-label={`Monitor ${indexById.get(m.id)}, ${m.name || m.id}, connected but disabled`}
+              aria-label={t("canvas.disabledMonitor", { n: indexById.get(m.id) ?? 0, name: m.name || m.id })}
               aria-pressed={m.id === selectedId}
               className={cn(
                 "rounded-md border border-dashed px-3 py-1.5 text-xs text-text-muted hover:bg-surface-hover",

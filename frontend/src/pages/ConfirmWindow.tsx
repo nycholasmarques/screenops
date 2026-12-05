@@ -6,6 +6,7 @@ import { ErrorDetails } from "@/components/ErrorDetails";
 import { describeError, type ErrorDetail } from "@/lib/errors";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useTheme } from "@/hooks/useTheme";
+import { rich, useT } from "@/i18n";
 import { ChangeService } from "../../bindings/github.com/nycholasmarques/screenops/services";
 import type { PendingChange } from "../../bindings/github.com/nycholasmarques/screenops/services/models";
 
@@ -17,6 +18,7 @@ import type { PendingChange } from "../../bindings/github.com/nycholasmarques/sc
 export function ConfirmWindow() {
   useTheme();
   useLanguage();
+  const t = useT();
   const [pending, setPending] = useState<PendingChange | null>();
   const [state, setState] = useState<"waiting" | "sending" | "done">("waiting");
   const [error, setError] = useState<ErrorDetail>();
@@ -51,21 +53,19 @@ export function ConfirmWindow() {
   return (
     <div role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-desc" className="flex h-full flex-col gap-3 bg-layer p-6">
       <h1 id="confirm-title" className="font-display text-xl font-semibold" style={{ ["--wails-draggable" as string]: "drag" }}>
-        Keep these display settings?
+        {t("confirm.title")}
       </h1>
       {pending === undefined && !error ? (
-        <p className="text-text-muted">Loading…</p>
+        <p className="text-text-muted">{t("common.loading")}</p>
       ) : pending === null ? (
-        <p className="text-text-muted">No display change is waiting for confirmation.</p>
+        <p className="text-text-muted">{t("confirm.nothingPending")}</p>
       ) : (
         <>
           <p id="confirm-desc" className="text-text-muted" aria-live="polite">
             {state === "done" ? (
-              "Done."
+              t("confirm.done")
             ) : (
-              <>
-                Reverting to the previous settings in <span className="font-semibold text-text tabular-nums">{left}</span> second{left === 1 ? "" : "s"}.
-              </>
+              rich("confirm.countdown", { count: left, n: <span className="font-semibold text-text tabular-nums">{left}</span> })
             )}
           </p>
           <div className="h-1 overflow-hidden rounded-full bg-surface-strong" aria-hidden>
@@ -86,10 +86,10 @@ export function ConfirmWindow() {
       )}
       <div className="flex justify-end gap-2">
         <Button autoFocus onClick={() => finish(false)} disabled={!pending || state !== "waiting"}>
-          Revert
+          {t("confirm.revert")}
         </Button>
         <Button variant="accent" onClick={() => finish(true)} disabled={!pending || state !== "waiting"}>
-          Keep changes
+          {t("confirm.keep")}
         </Button>
       </div>
     </div>

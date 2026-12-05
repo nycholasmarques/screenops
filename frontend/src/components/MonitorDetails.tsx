@@ -4,12 +4,14 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { moveTo, rectOf, refreshRates, resolutions, sameSize, setEnabled, setOrientation, setPrimary, setRefresh, setResolution, type EditMonitor } from "@/lib/editor";
 import { snapPosition } from "@/lib/layout";
+import { t, useT, type Key } from "@/i18n";
+import { formatHz } from "@/i18n/format";
 
-const ORIENTATIONS = [
-  { value: 0, label: "Landscape" },
-  { value: 90, label: "Portrait" },
-  { value: 180, label: "Landscape (flipped)" },
-  { value: 270, label: "Portrait (flipped)" },
+const ORIENTATIONS: { value: number; label: Key }[] = [
+  { value: 0, label: "monitor.landscape" },
+  { value: 90, label: "monitor.portrait" },
+  { value: 180, label: "monitor.landscapeFlipped" },
+  { value: 270, label: "monitor.portraitFlipped" },
 ];
 
 export const fieldClass = "h-8 w-full rounded-sm border border-border bg-surface-strong px-2 text-sm text-text hover:bg-surface-hover disabled:opacity-40 [&>option]:bg-layer";
@@ -48,10 +50,10 @@ function PositionInputs({ m, all, disabled, onCommit }: { m: EditMonitor; all: E
     const others = all.filter((o) => o.enabled && o.id !== m.id).flatMap((o) => rectOf(o) ?? []);
     const p = snapPosition(r, others, { x: tx, y: ty });
     if (!p) {
-      onCommit(m.x, m.y, "There is no valid position for this monitor that keeps the others connected.");
+      onCommit(m.x, m.y, t("details.noValidPosition"));
       return;
     }
-    onCommit(p.x, p.y, p.x !== tx || p.y !== ty ? `Adjusted to ${p.x}, ${p.y} so the monitor touches another without overlapping.` : undefined);
+    onCommit(p.x, p.y, p.x !== tx || p.y !== ty ? t("details.adjusted", { x: p.x, y: p.y }) : undefined);
   };
 
   const input = (id: string, label: string, value: string, set: (v: string) => void) => (
@@ -78,15 +80,16 @@ function PositionInputs({ m, all, disabled, onCommit }: { m: EditMonitor; all: E
   );
 }
 
-const STATUS_TEXT: Record<string, string> = {
-  exact: "Connected now.",
-  probable: "Probably connected (same model, identity not certain); modes come from that monitor.",
-  ambiguous: "Several connected monitors could be this one; its mode cannot be changed here.",
-  missing: "Not connected now; its mode cannot be changed here, but you can still move it or turn it off.",
+const STATUS_TEXT: Record<string, Key> = {
+  exact: "details.status.exact",
+  probable: "details.status.probable",
+  ambiguous: "details.status.ambiguous",
+  missing: "details.status.missing",
 };
 
 /** Inline nickname editor. */
 function NicknameForm({ m, onRename }: { m: EditMonitor; onRename: (nickname: string) => Promise<void> }) {
+  const t = useT();
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(m.name);
   const [error, setError] = useState<string>();
@@ -96,8 +99,8 @@ function NicknameForm({ m, onRename }: { m: EditMonitor; onRename: (nickname: st
   }, [m.id]);
   if (!editing) {
     return (
-      <Button size="sm" variant="subtle" onClick={() => (setValue(m.name), setEditing(true))} aria-label={`Rename monitor ${m.index}`}>
-        Rename
+      <Button size="sm" variant="subtle" onClick={() => (setValue(m.name), setEditing(true))} aria-label={t("details.renameLabel", { n: m.index })}>
+        {t("details.rename")}
       </Button>
     );
   }
@@ -114,7 +117,7 @@ function NicknameForm({ m, onRename }: { m: EditMonitor; onRename: (nickname: st
       }}
     >
       <label htmlFor="nickname" className="text-xs text-text-muted">
-        Nickname (empty to use the monitor's own name)
+        {t("details.nickname")}
       </label>
       <div className="flex gap-2">
         <input
@@ -127,7 +130,7 @@ function NicknameForm({ m, onRename }: { m: EditMonitor; onRename: (nickname: st
           onKeyDown={(e) => e.key === "Escape" && setEditing(false)}
         />
         <Button type="submit" size="sm" variant="accent">
-          Save
+          {t("common.save")}
         </Button>
       </div>
       {error && <p className="text-xs text-danger">{error}</p>}
@@ -146,42 +149,43 @@ interface DetailsProps {
 }
 
 export function MonitorDetails({ m, all, locked, onChange, onNote, onRename }: DetailsProps) {
+  const t = useT();
   const enabledCount = all.filter((x) => x.enabled).length;
   const res = resolutions(m.modes);
   const rates = refreshRates(m.modes, m.resolution);
   const off = locked || m.ambiguous;
   const resKey = (s?: { width: number; height: number }) => (s ? `${s.width}x${s.height}` : "");
   return (
-    <Card className="flex flex-col gap-4 p-4" aria-label={`Settings for monitor ${m.index}`}>
+    <Card className="flex flex-col gap-4 p-4" aria-label={t("details.label", { n: m.index })}>
       <div>
         <p className="font-semibold">
           {m.index} · {m.name}
         </p>
-        <p className="text-xs text-text-muted">{m.enabled ? (m.primary ? "Primary monitor" : "Enabled") : "Disabled — not part of the desktop"}</p>
-        {m.status && <p className={`mt-1 text-xs ${m.status === "exact" ? "text-text-muted" : "text-warning"}`}>{STATUS_TEXT[m.status] ?? m.status}</p>}
+        <p className="text-xs text-text-muted">{m.enabled ? (m.primary ? t("details.primary") : t("details.enabled")) : t("details.disabled")}</p>
+        {m.status && <p className={`mt-1 text-xs ${m.status === "exact" ? "text-text-muted" : "text-warning"}`}>{STATUS_TEXT[m.status] ? t(STATUS_TEXT[m.status]!) : m.status}</p>}
       </div>
       {onRename && <NicknameForm m={m} onRename={onRename} />}
       {m.ambiguous && (
         <p className="flex gap-2 text-xs text-warning">
           <Warning16Regular className="mt-0.5 shrink-0" aria-hidden />
-          Another connected monitor reports the same identity, so ScreenOps cannot tell them apart and will not change this one.
+          {t("details.ambiguous")}
         </p>
       )}
       <div className="flex flex-wrap gap-2">
         <Button
           onClick={() => onChange(setEnabled(all, m.id, !m.enabled))}
           disabled={off || (m.enabled && (m.primary || enabledCount <= 1)) || (!m.enabled && !m.resolution)}
-          title={m.enabled && m.primary ? "Make another monitor primary first" : m.enabled && enabledCount <= 1 ? "At least one monitor must stay enabled" : undefined}
+          title={m.enabled && m.primary ? t("details.primaryFirst") : m.enabled && enabledCount <= 1 ? t("details.oneEnabled") : undefined}
         >
-          {m.enabled ? "Disable" : "Enable"}
+          {m.enabled ? t("action.disable") : t("action.enable")}
         </Button>
         <Button onClick={() => onChange(setPrimary(all, m.id))} disabled={off || !m.enabled || m.primary}>
-          Make primary
+          {t("action.makePrimary")}
         </Button>
       </div>
       {m.enabled && (
         <>
-          <Field label="Resolution" htmlFor="res">
+          <Field label={t("monitor.resolution")} htmlFor="res">
             {res.length > 0 ? (
               <select
                 id="res"
@@ -193,7 +197,7 @@ export function MonitorDetails({ m, all, locked, onChange, onNote, onRename }: D
                   if (r) onChange(setResolution(all, m.id, r));
                 }}
               >
-                {!res.some((r) => sameSize(r, m.resolution)) && <option value="">Current ({resKey(m.resolution) || "unknown"})</option>}
+                {!res.some((r) => sameSize(r, m.resolution)) && <option value="">{t("details.currentValue", { value: resKey(m.resolution) || t("details.unknownValue") })}</option>}
                 {res.map((r) => (
                   <option key={resKey(r)} value={resKey(r)}>
                     {r.width} × {r.height}
@@ -201,11 +205,11 @@ export function MonitorDetails({ m, all, locked, onChange, onNote, onRename }: D
                 ))}
               </select>
             ) : (
-              <p className="text-sm text-text-muted">Windows did not report a mode list for this monitor; the resolution cannot be changed here.</p>
+              <p className="text-sm text-text-muted">{t("details.noModes")}</p>
             )}
           </Field>
           {rates.length > 0 && (
-            <Field label="Refresh rate" htmlFor="hz">
+            <Field label={t("monitor.refreshRate")} htmlFor="hz">
               <select
                 id="hz"
                 className={fieldClass}
@@ -213,20 +217,20 @@ export function MonitorDetails({ m, all, locked, onChange, onNote, onRename }: D
                 value={String(rates.find((r) => m.refreshHz !== undefined && Math.abs(r - m.refreshHz) < 0.5) ?? "")}
                 onChange={(e) => onChange(setRefresh(all, m.id, Number(e.target.value)))}
               >
-                {!rates.some((r) => m.refreshHz !== undefined && Math.abs(r - m.refreshHz) < 0.5) && <option value="">Current</option>}
+                {!rates.some((r) => m.refreshHz !== undefined && Math.abs(r - m.refreshHz) < 0.5) && <option value="">{t("details.current")}</option>}
                 {rates.map((r) => (
                   <option key={r} value={r}>
-                    {r} Hz
+                    {formatHz(r)}
                   </option>
                 ))}
               </select>
             </Field>
           )}
-          <Field label="Orientation" htmlFor="orientation">
+          <Field label={t("monitor.orientation")} htmlFor="orientation">
             <select id="orientation" className={fieldClass} disabled={off} value={m.orientation} onChange={(e) => onChange(setOrientation(all, m.id, Number(e.target.value)))}>
               {ORIENTATIONS.map((o) => (
                 <option key={o.value} value={o.value}>
-                  {o.label}
+                  {t(o.label)}
                 </option>
               ))}
             </select>
@@ -240,7 +244,7 @@ export function MonitorDetails({ m, all, locked, onChange, onNote, onRename }: D
               onNote(note);
             }}
           />
-          {m.primary && <p className="text-xs text-text-muted">The primary monitor is always at 0, 0; move the others around it.</p>}
+          {m.primary && <p className="text-xs text-text-muted">{t("details.primaryAtOrigin")}</p>}
         </>
       )}
     </Card>

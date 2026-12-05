@@ -6,6 +6,7 @@ import { State, type Monitor } from "../../bindings/github.com/nycholasmarques/s
 import type { InputOption, SavedLayout, TemplateSlotView, TemplateView } from "../../bindings/github.com/nycholasmarques/screenops/services/models";
 import { enabledRects, rectOf, refreshRates, sameSize, setEnabled, setPrimary, type EditMonitor } from "./editor";
 import { layoutProblems, snapPosition } from "./layout";
+import { t as tr } from "@/i18n";
 
 /** A connected monitor the user can bind to a role. */
 export interface WizardMonitor {
@@ -42,7 +43,7 @@ export type Assignment = Record<string, string>;
 export function templateBlock(t: TemplateView, monitors: WizardMonitor[]): string | undefined {
   const usable = monitors.filter((m) => !m.ambiguous).length;
   const need = t.slots?.length ?? 0;
-  if (need > usable) return `Needs ${need} monitors; ${usable} connected${usable < monitors.length ? " that ScreenOps can tell apart" : ""}.`;
+  if (need > usable) return tr(usable < monitors.length ? "wizard.needsMonitorsDistinct" : "wizard.needsMonitors", { count: need, need, usable });
   return undefined;
 }
 
@@ -77,14 +78,14 @@ export function assignmentProblems(slots: TemplateSlotView[], a: Assignment, mon
   for (const s of slots) {
     const id = a[s.role];
     if (!id) {
-      out.push(`Choose the monitor for “${s.label}”.`);
+      out.push(tr("wizard.chooseMonitor", { role: s.label }));
       continue;
     }
     const m = monitors.find((x) => x.id === id);
-    if (!m) out.push(`The monitor chosen for “${s.label}” is no longer connected.`);
-    else if (m.ambiguous) out.push(`${m.name} cannot be told apart from an identical monitor; a profile cannot refer to it.`);
+    if (!m) out.push(tr("wizard.chosenGone", { role: s.label }));
+    else if (m.ambiguous) out.push(tr("wizard.ambiguous", { name: m.name }));
     const other = seen.get(id);
-    if (other) out.push(`“${other}” and “${s.label}” use the same monitor.`);
+    if (other) out.push(tr("wizard.sameMonitor", { a: other, b: s.label }));
     seen.set(id, s.label);
   }
   return out;
@@ -98,13 +99,13 @@ export function unassigned(a: Assignment, monitors: WizardMonitor[]): WizardMoni
 
 /** Plain-language description of what a role does in the profile. */
 export function slotSummary(s: TemplateSlotView): string {
-  if (!s.enabled) return s.thisPC ? "Off in Windows" : `Off in Windows · shows the ${s.device.toLowerCase()}`;
-  return s.primary ? "On · primary monitor · this PC" : "On · this PC";
+  if (!s.enabled) return s.thisPC ? tr("profileCard.offInWindows") : tr("wizard.slot.offShows", { device: s.device.toLowerCase() });
+  return s.primary ? tr("wizard.slot.onPrimaryThisPC") : tr("wizard.slot.onThisPC");
 }
 
 /** What happens to monitors the profile does not list. */
 export function unlistedSummary(policy: string): string {
-  return policy === "disable" ? "turned off in Windows when the profile is applied." : "left exactly as they are when the profile is applied (on or off, same place, same input).";
+  return policy === "disable" ? tr("wizard.unlisted.disable") : tr("wizard.unlisted.leave");
 }
 
 /** Roles whose monitor shows another device (the "what each monitor shows" step). */
@@ -172,10 +173,10 @@ export function buildLayout(all: EditMonitor[], slots: TemplateSlotView[], a: As
     const from = fromSaved(ms, m, saved);
     if (from) {
       ms = from.ms;
-      notes.push(`${m.name} was off; placed where the profile “${from.profile}” has it. Drag it to adjust.`);
+      notes.push(tr("wizard.placedFromProfile", { name: m.name, profile: from.profile }));
     } else {
       ms = setEnabled(ms, id, true);
-      notes.push(`${m.name} was off; placed to the right of the others. Drag it where it is on your desk.`);
+      notes.push(tr("wizard.placedRight", { name: m.name }));
     }
   }
   const primary = slots.find((s) => s.enabled && s.primary) ?? slots.find((s) => s.enabled);
@@ -226,14 +227,14 @@ export function uniqueName(base: string, taken: string[]): string {
 export function monitorSentence(m: EditMonitor, device?: string): string {
   const parts: string[] = [];
   if (m.enabled) {
-    parts.push(m.primary ? "On · primary monitor" : "On");
+    parts.push(m.primary ? tr("wizard.onPrimary") : tr("wizard.on"));
     if (m.resolution) parts.push(`${m.resolution.width}×${m.resolution.height}${m.refreshHz ? ` @ ${Math.round(m.refreshHz)} Hz` : ""}`);
-    if (m.orientation === 90 || m.orientation === 270) parts.push("portrait");
-  } else parts.push("Off in Windows");
-  const what = device ? ` for the ${device.toLowerCase()}` : "";
+    if (m.orientation === 90 || m.orientation === 270) parts.push(tr("monitor.a11y.portrait"));
+  } else parts.push(tr("profileCard.offInWindows"));
   if (m.inputSource !== undefined) {
     const name = (m.inputOptions ?? []).find((o) => o.value === m.inputSource)?.name;
-    parts.push(`ScreenOps switches its input to ${name ? `${name} (${hexInput(m.inputSource)})` : hexInput(m.inputSource)}${what}`);
-  } else if (device) parts.push(`you switch it to the ${device.toLowerCase()} with the monitor's buttons`);
+    const input = name ? `${name} (${hexInput(m.inputSource)})` : hexInput(m.inputSource);
+    parts.push(device ? tr("wizard.switchesInputFor", { input, device: device.toLowerCase() }) : tr("profileCard.switchesInput", { input }));
+  } else if (device) parts.push(tr("wizard.youSwitch", { device: device.toLowerCase() }));
   return parts.join(" · ");
 }

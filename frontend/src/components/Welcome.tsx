@@ -4,63 +4,56 @@ import type { FluentIcon } from "@fluentui/react-icons";
 import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { AppMark } from "@/components/AppMark";
 import { Button } from "@/components/ui/button";
+import { rich, t, useT, type Key } from "@/i18n";
 
 interface Step {
   Icon: FluentIcon;
-  title: string;
+  title: Key;
   body: (o: { timeout: number; switcher: string }) => React.ReactNode;
 }
+
+const kbd = (k: string) => <kbd className="rounded-sm border border-border-strong px-1 font-mono text-xs">{k}</kbd>;
 
 const STEPS: Step[] = [
   {
     Icon: Board20Regular,
-    title: "Your monitors at a glance",
+    title: "welcome.glance.title",
     body: () => (
       <>
-        <p>
-          The Dashboard shows every connected monitor, numbered. <em>Identify</em> shows the same number on each screen, so you always know which one is which.
-        </p>
-        <p>Profiles you mark as favorites get a button there.</p>
+        <p>{rich("welcome.glance.p1", { identify: <em>{t("welcome.identify")}</em> })}</p>
+        <p>{t("welcome.glance.p2")}</p>
       </>
     ),
   },
   {
     Icon: Layer20Regular,
-    title: "Profiles switch your whole setup",
+    title: "welcome.profiles.title",
     body: () => (
       <>
-        <p>A profile remembers which monitors are on, which one is primary, their resolution, refresh rate, rotation and position.</p>
-        <p>
-          On Profiles, <em>New profile</em> starts from a ready-made setup (Desktop, Work, Console, Hybrid) or from your current layout. You choose which monitor plays each part.
-        </p>
+        <p>{t("welcome.profiles.p1")}</p>
+        <p>{rich("welcome.profiles.p2", { newProfile: <em>{t("welcome.newProfile")}</em> })}</p>
       </>
     ),
   },
   {
     Icon: ArrowUndo20Regular,
-    title: "Every change can be undone",
+    title: "welcome.undo.title",
     body: ({ timeout }) => (
       <>
-        <p>After a change, ScreenOps asks whether to keep it. If you do not answer within {timeout} seconds, the previous layout comes back by itself.</p>
-        <p>
-          If a screen stays dark, wait for the countdown, or run <code className="rounded-sm bg-surface-strong px-1 font-mono text-xs">screenops-cli recover</code> from a terminal.
-        </p>
+        <p>{t("welcome.undo.p1", { count: timeout })}</p>
+        <p>{rich("welcome.undo.p2", { command: <code className="rounded-sm bg-surface-strong px-1 font-mono text-xs">screenops-cli recover</code> })}</p>
       </>
     ),
   },
   {
     Icon: Keyboard20Regular,
-    title: "Always one key away",
+    title: "welcome.keys.title",
     body: ({ switcher }) => (
       <>
-        <p>Closing the window keeps ScreenOps in the notification area, where its menu applies profiles.</p>
+        <p>{t("welcome.keys.p1")}</p>
         <p>
-          {switcher ? (
-            <>
-              Press <kbd className="rounded-sm border border-border-strong px-1 font-mono text-xs">{switcher}</kbd> anywhere to open the quick switcher.{" "}
-            </>
-          ) : null}
-          You can give each profile its own hotkey in Settings.
+          {switcher ? <>{rich("welcome.keys.switcher", { key: kbd(switcher) })} </> : null}
+          {t("welcome.keys.hotkeys")}
         </p>
       </>
     ),
@@ -72,6 +65,7 @@ const STEPS: Step[] = [
  * Skip, Esc and "Get started" all close it.
  */
 export function Welcome({ timeout, switcher, onClose }: { timeout: number; switcher: string; onClose: () => void }) {
+  useT();
   const [i, setI] = useState(0);
   const step = STEPS[i]!;
   const last = i === STEPS.length - 1;
@@ -81,13 +75,13 @@ export function Welcome({ timeout, switcher, onClose }: { timeout: number; switc
         <div className="flex items-center gap-2">
           <AppMark className="size-6 shrink-0" />
           <p className="text-xs text-text-subtle" aria-live="polite">
-            Welcome to ScreenOps · step {i + 1} of {STEPS.length}
+            {t("welcome.step", { n: i + 1, total: STEPS.length })}
           </p>
         </div>
         <div className="mt-3 flex items-start gap-3">
           <step.Icon className="mt-1 shrink-0 text-accent" aria-hidden />
           <div className="min-w-0">
-            <AlertDialogTitle>{step.title}</AlertDialogTitle>
+            <AlertDialogTitle>{t(step.title)}</AlertDialogTitle>
             <AlertDialogDescription asChild>
               <div className="flex flex-col gap-2">{step.body({ timeout, switcher })}</div>
             </AlertDialogDescription>
@@ -100,12 +94,12 @@ export function Welcome({ timeout, switcher, onClose }: { timeout: number; switc
         </div>
         <div className="mt-5 flex items-center justify-between gap-2">
           <Button variant="subtle" onClick={onClose}>
-            Skip
+            {t("welcome.skip")}
           </Button>
           <div className="flex gap-2">
-            {i > 0 && <Button onClick={() => setI(i - 1)}>Back</Button>}
+            {i > 0 && <Button onClick={() => setI(i - 1)}>{t("common.back")}</Button>}
             <Button variant="accent" autoFocus onClick={() => (last ? onClose() : setI(i + 1))}>
-              {last ? "Get started" : "Next"}
+              {last ? t("welcome.start") : t("common.next")}
             </Button>
           </div>
         </div>

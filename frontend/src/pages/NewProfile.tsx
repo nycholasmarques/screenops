@@ -25,6 +25,7 @@ import { describeError, type ErrorDetail } from "@/lib/errors";
 import { fromSnapshot, moveTo, problems, toEdits, type EditMonitor } from "@/lib/editor";
 import { useSnapshot } from "@/hooks/useSnapshot";
 import { useNicknames } from "@/hooks/useNicknames";
+import { rich, t as tr, useT, type Key } from "@/i18n";
 import {
   assignmentProblems,
   buildLayout,
@@ -53,18 +54,19 @@ const ICONS: Record<string, FluentIcon> = {
 };
 
 type Step = "source" | "monitors" | "devices" | "layout";
-const STEPS: { id: Step; label: string }[] = [
-  { id: "source", label: "Start" },
-  { id: "monitors", label: "Which monitor is which" },
-  { id: "devices", label: "What each monitor shows" },
-  { id: "layout", label: "Layout and review" },
+const STEPS: { id: Step; label: Key }[] = [
+  { id: "source", label: "wizard.step.source" },
+  { id: "monitors", label: "wizard.step.monitors" },
+  { id: "devices", label: "wizard.step.devices" },
+  { id: "layout", label: "wizard.step.layout" },
 ];
 
 function Stepper({ step, skipDevices }: { step: Step; skipDevices: boolean }) {
+  useT();
   const steps = STEPS.filter((s) => !(skipDevices && s.id === "devices"));
   const at = steps.findIndex((s) => s.id === step);
   return (
-    <ol className="flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label="Steps">
+    <ol className="flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label={tr("wizard.steps")}>
       {steps.map((s, i) => (
         <li key={s.id} aria-current={i === at ? "step" : undefined} className={i === at ? "font-semibold text-text" : i < at ? "text-text-muted" : "text-text-subtle"}>
           <span
@@ -72,7 +74,7 @@ function Stepper({ step, skipDevices }: { step: Step; skipDevices: boolean }) {
           >
             {i + 1}
           </span>
-          {s.label}
+          {tr(s.label)}
         </li>
       ))}
     </ol>
@@ -80,6 +82,7 @@ function Stepper({ step, skipDevices }: { step: Step; skipDevices: boolean }) {
 }
 
 function TemplateCard({ t, block, onPick }: { t: TemplateView; block?: string; onPick: () => void }) {
+  useT();
   const Icon = ICONS[t.icon ?? ""] ?? DesktopMac20Regular;
   const slots = t.slots ?? [];
   return (
@@ -94,7 +97,8 @@ function TemplateCard({ t, block, onPick }: { t: TemplateView; block?: string; o
         <Icon className="text-accent" aria-hidden />
         <span className="font-semibold">{t.name}</span>
         <span className="ml-auto text-xs text-text-muted">
-          {slots.length} monitors{t.source === "user" ? " · yours" : ""}
+          {tr("switcher.monitors", { count: slots.length })}
+          {t.source === "user" ? ` · ${tr("wizard.yours")}` : ""}
         </span>
       </span>
       {t.description && <span className="text-sm text-text-muted">{t.description}</span>}
@@ -123,6 +127,7 @@ function SourceStep({
   onCurrent: () => void;
   onEditor: () => void;
 }) {
+  useT();
   const n = monitors.length;
   const templates = catalog.templates ?? [];
   const fit = templates.filter((t) => (t.slots?.length ?? 0) === n);
@@ -138,28 +143,28 @@ function SourceStep({
     <div className="flex flex-col gap-5">
       <section className="flex flex-col gap-2" aria-labelledby="tpl-fit">
         <h2 id="tpl-fit" className="font-semibold">
-          Templates for {n} monitor{n === 1 ? "" : "s"}
+          {tr("wizard.templatesFor", { count: n })}
         </h2>
-        {fit.length > 0 ? grid(fit) : <p className="text-sm text-text-muted">No template for {n} monitors. Pick another one below, or start from your current layout.</p>}
+        {fit.length > 0 ? grid(fit) : <p className="text-sm text-text-muted">{tr("wizard.noTemplate", { count: n })}</p>}
       </section>
 
       <section className="flex flex-col gap-2" aria-labelledby="tpl-other-sources">
         <h2 id="tpl-other-sources" className="font-semibold">
-          Or start from
+          {tr("wizard.orStartFrom")}
         </h2>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <button type="button" onClick={onCurrent} className="flex items-start gap-3 rounded-md border border-border bg-surface p-4 text-left hover:bg-surface-hover">
             <ScreenSearch20Regular className="mt-0.5 text-accent" aria-hidden />
             <span>
-              <span className="block font-semibold">Current layout</span>
-              <span className="text-sm text-text-muted">Save the monitors exactly as Windows has them now.</span>
+              <span className="block font-semibold">{tr("wizard.current")}</span>
+              <span className="text-sm text-text-muted">{tr("wizard.currentHelp")}</span>
             </span>
           </button>
           <button type="button" onClick={onEditor} className="flex items-start gap-3 rounded-md border border-border bg-surface p-4 text-left hover:bg-surface-hover">
             <Edit20Regular className="mt-0.5 text-accent" aria-hidden />
             <span>
-              <span className="block font-semibold">The layout editor</span>
-              <span className="text-sm text-text-muted">Arrange the monitors on the Displays screen, then choose “Save as profile”.</span>
+              <span className="block font-semibold">{tr("wizard.editor")}</span>
+              <span className="text-sm text-text-muted">{tr("wizard.editorHelp")}</span>
             </span>
           </button>
         </div>
@@ -168,20 +173,20 @@ function SourceStep({
       {other.length > 0 && (
         <section className="flex flex-col gap-2" aria-labelledby="tpl-other">
           <h2 id="tpl-other" className="font-semibold">
-            Other templates
+            {tr("wizard.otherTemplates")}
           </h2>
           {grid(other)}
         </section>
       )}
 
       <p className="text-xs text-text-subtle">
-        Your own templates go in <span className="font-mono">{catalog.folder}</span> (see the CLI documentation for the file format).
+        {rich("wizard.ownTemplates", { folder: <span className="font-mono">{catalog.folder}</span> })}
       </p>
       {(catalog.problems ?? []).map((p) => (
         <p key={p.path} role="alert" className="flex items-start gap-2 text-xs text-warning">
           <Warning16Regular className="mt-0.5 shrink-0" aria-hidden />
           <span>
-            Not used: <span className="font-mono">{p.path}</span> — {p.reason}
+            {rich("wizard.notUsed", { path: <span className="font-mono">{p.path}</span>, reason: p.reason })}
           </span>
         </p>
       ))}
@@ -202,16 +207,16 @@ function MonitorsStep({
   onChange: (a: Assignment) => void;
   nicknames: Record<string, string>;
 }) {
+  useT();
   const [identifyError, setIdentifyError] = useState<string>();
   const slots = t.slots ?? [];
   const rest = unassigned(assignment, monitors);
-  const label = (m: WizardMonitor) => `${m.number} · ${m.name}${m.active ? "" : " (off in Windows now)"}${m.ambiguous ? " — cannot be told apart" : ""}`;
+  const label = (m: WizardMonitor) => `${m.number} · ${m.name}${m.active ? "" : ` (${tr("wizard.offNow")})`}${m.ambiguous ? ` — ${tr("wizard.cannotTell")}` : ""}`;
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-2xl text-sm text-text-muted">
-          Tell ScreenOps which of your monitors plays each part of “{t.name}”. <em>Identify</em> shows the number on each monitor that is on now; a monitor that is off in Windows
-          cannot show it.
+          {rich("wizard.monitorsHelp", { name: t.name, identify: <em>{tr("welcome.identify")}</em> })}
         </p>
         <Button
           onClick={() =>
@@ -221,7 +226,7 @@ function MonitorsStep({
           }
         >
           <NumberSymbolSquare20Regular aria-hidden />
-          Identify
+          {tr("welcome.identify")}
         </Button>
       </div>
       {identifyError && (
@@ -238,14 +243,14 @@ function MonitorsStep({
                 <p className="text-sm text-text-muted">{slotSummary(s)}</p>
               </div>
               <label className="flex flex-col gap-1 text-xs text-text-muted">
-                Monitor
+                {tr("wizard.monitor")}
                 <select
                   className={fieldClass}
                   value={assignment[s.role] ?? ""}
                   onChange={(e) => onChange({ ...assignment, [s.role]: e.target.value })}
-                  aria-label={`Monitor for ${s.label}`}
+                  aria-label={tr("wizard.monitorFor", { role: s.label })}
                 >
-                  <option value="">Choose…</option>
+                  <option value="">{tr("wizard.choose")}</option>
                   {monitors.map((m) => (
                     <option key={m.id} value={m.id} disabled={m.ambiguous}>
                       {label(m)}
@@ -259,8 +264,8 @@ function MonitorsStep({
       </ul>
       {rest.length > 0 && (
         <Card className="p-4 text-sm">
-          <p className="font-semibold">Other monitors: {rest.map((m) => `${m.number} · ${m.name}`).join(", ")}</p>
-          <p className="text-text-muted">They are {unlistedSummary(t.unlistedPolicy)}</p>
+          <p className="font-semibold">{tr("wizard.otherMonitors", { monitors: rest.map((m) => `${m.number} · ${m.name}`).join(", ") })}</p>
+          <p className="text-text-muted">{tr("profiles.form.unlistedHint", { what: unlistedSummary(t.unlistedPolicy) })}</p>
         </Card>
       )}
     </div>
@@ -284,12 +289,10 @@ function DevicesStep({
   devices: Devices;
   onChange: (d: Devices) => void;
 }) {
+  useT();
   return (
     <div className="flex flex-col gap-4">
-      <p className="max-w-2xl text-sm text-text-muted">
-        These monitors show another device and are off in Windows. ScreenOps can switch the monitor's input for you when it can (experimental, DDC/CI); otherwise you switch it with
-        the monitor's own buttons.
-      </p>
+      <p className="max-w-2xl text-sm text-text-muted">{tr("wizard.devicesHelp")}</p>
       <ul className="flex flex-col gap-3">
         {deviceSlots(t.slots ?? []).map((s) => {
           const m = monitors.find((x) => x.id === assignment[s.role]);
@@ -300,28 +303,28 @@ function DevicesStep({
               <Card className="grid grid-cols-1 items-center gap-3 p-4 md:grid-cols-[1fr_20rem]">
                 <div>
                   <p className="font-semibold">
-                    {m ? `${m.number} · ${m.name}` : s.label} shows the {s.device.toLowerCase()}
+                    {tr("wizard.shows", { monitor: m ? `${m.number} · ${m.name}` : s.label, device: s.device.toLowerCase() })}
                   </p>
                   <p className="text-sm text-text-muted">
                     {opts.length > 0
-                      ? "Choose the input the device is connected to."
+                      ? tr("wizard.chooseInput")
                       : !inputsOn
-                        ? "Input switching is off in Settings (experimental), so you switch this monitor yourself."
-                        : "No named inputs for this monitor. Name them on the Displays screen (Inputs card) to let ScreenOps switch it; until then you switch it yourself."}
+                        ? tr("wizard.inputsOff")
+                        : tr("wizard.noNamedInputs")}
                   </p>
                 </div>
                 <label className="flex flex-col gap-1 text-xs text-text-muted">
-                  Switching the input
+                  {tr("wizard.switching")}
                   <select
                     className={fieldClass}
                     value={value === null || value === undefined ? "" : String(value)}
                     onChange={(e) => onChange({ ...devices, [s.role]: e.target.value === "" ? null : Number(e.target.value) })}
-                    aria-label={`Input for ${s.label}`}
+                    aria-label={tr("wizard.inputFor", { role: s.label })}
                   >
-                    <option value="">I switch it with the monitor's buttons</option>
+                    <option value="">{tr("wizard.manual")}</option>
                     {opts.map((o) => (
                       <option key={o.value} value={o.value}>
-                        ScreenOps switches it to {o.name} ({hexInput(o.value)})
+                        {tr("wizard.auto", { input: `${o.name} (${hexInput(o.value)})` })}
                       </option>
                     ))}
                   </select>
@@ -359,6 +362,7 @@ function LayoutStep({
   locked: boolean;
   onChange: (d: Draft) => void;
 }) {
+  useT();
   const [selectedId, setSelectedId] = useState(() => draft.monitors.find((m) => m.primary)?.id ?? draft.monitors[0]?.id);
   const [note, setNote] = useState<string>();
   const ms = draft.monitors;
@@ -369,7 +373,7 @@ function LayoutStep({
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-text-muted">
-        Check where each monitor is. Drag a monitor to match your desk, or pick it to change its resolution. Nothing changes in Windows until you apply the profile.
+        {tr("wizard.layoutHelp")}
       </p>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_18rem]">
         <LayoutEditor
@@ -409,11 +413,11 @@ function LayoutStep({
 
       <Card className="grid grid-cols-1 gap-3 p-4 text-sm sm:grid-cols-[10rem_1fr] sm:items-center">
         <label htmlFor="np-name" className="font-semibold">
-          Name
+          {tr("common.name")}
         </label>
         <input id="np-name" className={fieldClass} value={draft.name} maxLength={80} disabled={locked} onChange={(e) => onChange({ ...draft, name: e.target.value })} />
         <label htmlFor="np-desc" className="font-semibold">
-          Description <span className="font-normal text-text-subtle">(optional)</span>
+          {tr("wizard.description")} <span className="font-normal text-text-subtle">{tr("wizard.optional")}</span>
         </label>
         <input
           id="np-desc"
@@ -424,11 +428,11 @@ function LayoutStep({
           onChange={(e) => onChange({ ...draft, description: e.target.value })}
         />
         <span className="font-semibold">
-          Hotkey <span className="font-normal text-text-subtle">(optional)</span>
+          {tr("wizard.hotkey")} <span className="font-normal text-text-subtle">{tr("wizard.optional")}</span>
         </span>
         <div className="flex flex-wrap items-center gap-3">
-          <HotkeyInput label="Hotkey to apply this profile" value={draft.hotkey} disabled={locked} onChange={(hk) => onChange({ ...draft, hotkey: hk })} />
-          <span className="text-xs text-text-subtle">Click the field and press Ctrl, Alt or Win plus a letter, digit or F1–F24. You can change it later in Settings.</span>
+          <HotkeyInput label={tr("wizard.hotkeyLabel")} value={draft.hotkey} disabled={locked} onChange={(hk) => onChange({ ...draft, hotkey: hk })} />
+          <span className="text-xs text-text-subtle">{tr("wizard.hotkeyHelp")}</span>
         </div>
       </Card>
     </div>
@@ -455,6 +459,7 @@ export function NewProfile({
   onCurrentLayout: () => void;
   onEditor: () => void;
 }) {
+  useT();
   const { state: snap } = useSnapshot();
   const nick = useNicknames();
   const monitors = useMemo(() => wizardMonitors(snap.snapshot?.monitors ?? [], nick.names), [snap.snapshot, nick.names]);
@@ -508,7 +513,7 @@ export function NewProfile({
     };
     ProfileService.SavedLayouts()
       .then((saved) => build(saved ?? [], []))
-      .catch((err: unknown) => build([], [`Could not read the saved profiles to place monitors that are off (${describeError(err).what}).`]));
+      .catch((err: unknown) => build([], [tr("wizard.savedLayoutsError", { error: describeError(err).what })]));
   };
   const next = () => {
     if (step === "monitors") {
@@ -518,7 +523,7 @@ export function NewProfile({
       else enterLayout(d);
     } else if (step === "devices") enterLayout(devices);
   };
-  const layoutIssues = draft ? [...problems(draft.monitors), ...(draft.name.trim() ? [] : ["Give the profile a name."])] : [];
+  const layoutIssues = draft ? [...problems(draft.monitors), ...(draft.name.trim() ? [] : [tr("wizard.needName")])] : [];
   const save = async (apply: boolean) => {
     if (!template || !draft) return;
     setSaving(true);
@@ -537,9 +542,9 @@ export function NewProfile({
       try {
         const v = await SettingsService.SetProfileHotkey(p.id, draft.hotkey);
         const why = v.hotkeyErrors?.[draft.hotkey];
-        if (why) warning = `Windows refused the hotkey ${draft.hotkey} (${why}); choose another in Settings.`;
+        if (why) warning = tr("wizard.hotkeyRefused", { hotkey: draft.hotkey, why });
       } catch (err: unknown) {
-        warning = `The hotkey was not set: ${describeError(err).what}`;
+        warning = tr("wizard.hotkeyFailed", { error: describeError(err).what });
       }
     }
     onSaved(p, apply, warning);
@@ -551,15 +556,15 @@ export function NewProfile({
       <header className="flex flex-col gap-3">
         <Button variant="subtle" size="sm" onClick={onClose} className="-ml-2 self-start">
           <ArrowLeft20Regular aria-hidden />
-          Profiles
+          {tr("nav.profiles")}
         </Button>
-        <h1 className="font-display text-[28px] leading-9 font-semibold">{template ? `New profile: ${template.name}` : "New profile"}</h1>
+        <h1 className="font-display text-[28px] leading-9 font-semibold">{template ? tr("wizard.title", { name: template.name }) : tr("welcome.newProfile")}</h1>
         <Stepper step={step} skipDevices={!!template && !needsDevices} />
       </header>
 
       {(loadError || snap.status === "error") && (
         <Card role="alert" className="border-danger/40 p-4 text-sm">
-          {loadError ?? (snap.status === "error" ? `Could not read the monitors: ${snap.error}` : "")}
+          {loadError ?? (snap.status === "error" ? tr("wizard.readMonitorsError", { error: snap.error ?? "" }) : "")}
         </Card>
       )}
       {!catalog && !loadError && <div className="h-48 animate-pulse rounded-md border border-border bg-surface" aria-hidden />}
@@ -579,7 +584,7 @@ export function NewProfile({
             {step === "layout" && layoutIssues.map((i) => <p key={i}>{i}</p>)}
             {step === "layout" && saveError && (
               <div role="alert" className="text-danger">
-                <p>Could not save the profile: {saveError.what}</p>
+                <p>{tr("wizard.saveError", { error: saveError.what })}</p>
                 <ErrorDetails detail={saveError} />
               </div>
             )}
@@ -587,21 +592,21 @@ export function NewProfile({
           <div className="flex gap-2">
             <Button onClick={back} disabled={saving}>
               <ArrowLeft20Regular aria-hidden />
-              Back
+              {tr("common.back")}
             </Button>
             {step !== "layout" && (
               <Button variant="accent" onClick={next} disabled={step === "monitors" && issues.length > 0}>
-                Next
+                {tr("common.next")}
                 <ArrowRight20Regular aria-hidden />
               </Button>
             )}
             {step === "layout" && (
               <>
                 <Button onClick={() => void save(false)} disabled={!draft || saving || layoutIssues.length > 0}>
-                  Save
+                  {tr("common.save")}
                 </Button>
                 <Button variant="accent" onClick={() => void save(true)} disabled={!draft || saving || layoutIssues.length > 0}>
-                  {saving ? "Saving…" : "Save and apply"}
+                  {saving ? tr("wizard.saving") : tr("wizard.saveApply")}
                 </Button>
               </>
             )}

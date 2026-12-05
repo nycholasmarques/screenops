@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Events } from "@wailsio/runtime";
 import { describeError, fromInfo, type ErrorDetail } from "@/lib/errors";
+import { t } from "@/i18n";
 import { ChangeService } from "../../bindings/github.com/nycholasmarques/screenops/services";
 import type { ChangeResult, InterruptedChange, PendingChange } from "../../bindings/github.com/nycholasmarques/screenops/services/models";
 import type { MonitorChange } from "../../bindings/github.com/nycholasmarques/screenops/internal/display/models";
@@ -32,11 +33,11 @@ function noticeFor(r: ChangeResult): ChangeNotice {
   if (r.error) return { kind: "error", text: r.error, detail: fromInfo(r.error, r.detail) };
   switch (r.outcome) {
     case "confirmed":
-      return { kind: "success", text: "Display settings kept." };
+      return { kind: "success", text: t("change.kept") };
     case "reverted-timeout":
-      return { kind: "info", text: "No confirmation received — previous display settings restored." };
+      return { kind: "info", text: t("change.revertedTimeout") };
     default:
-      return { kind: "info", text: "Previous display settings restored." };
+      return { kind: "info", text: t("change.reverted") };
   }
 }
 
@@ -55,13 +56,13 @@ export function useDisplayChange(onSettled: () => void) {
   const checkInterrupted = useCallback(() => {
     ChangeService.InterruptedChange()
       .then(setInterrupted)
-      .catch((err: unknown) => setNotice(errorNotice(err, "Could not check for an interrupted change")));
+      .catch((err: unknown) => setNotice(errorNotice(err, t("error.checkInterrupted"))));
   }, []);
 
   useEffect(() => {
     ChangeService.ChangeBlockedReason()
       .then((r) => setBlocked(r || undefined))
-      .catch((err: unknown) => setBlocked(`Could not check whether display changes are allowed: ${message(err)}`));
+      .catch((err: unknown) => setBlocked(t("error.checkBlocked", { error: message(err) })));
     checkInterrupted();
     return Events.On(EVENT_FINISHED, (ev) => {
       setState({ status: "idle" });
@@ -99,7 +100,7 @@ export function useDisplayChange(onSettled: () => void) {
   const recover = useCallback((restore: boolean) => {
     (restore ? ChangeService.RecoverInterrupted() : ChangeService.DiscardInterrupted())
       .then(() => {
-        setNotice({ kind: "success", text: restore ? "Previous display settings restored." : "Kept the current display settings." });
+        setNotice({ kind: "success", text: restore ? t("change.reverted") : t("change.keptCurrent") });
         setInterrupted(null);
         settled.current();
       })

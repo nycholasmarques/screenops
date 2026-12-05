@@ -6,6 +6,7 @@ import { State, type Mode, type Monitor, type MonitorChange } from "../../bindin
 import type { DisplayEdit } from "../../bindings/github.com/nycholasmarques/screenops/internal/profiles/models";
 import type { InputOption, LayoutMonitor } from "../../bindings/github.com/nycholasmarques/screenops/services/models";
 import { layoutProblems, normalize, placeNew, snapPosition, type Placed } from "./layout";
+import { t } from "@/i18n";
 
 export interface Size {
   width: number;
@@ -204,10 +205,10 @@ export function setEnabled(ms: EditMonitor[], id: string, enabled: boolean): Edi
 /** Why the edited layout cannot be applied; empty when it can. */
 export function problems(ms: EditMonitor[]): string[] {
   const enabled = ms.filter((m) => m.enabled);
-  if (enabled.length === 0) return ["At least one monitor must stay enabled."];
+  if (enabled.length === 0) return [t("editor.problem.oneEnabled")];
   const out: string[] = [];
-  if (enabled.filter((m) => m.primary).length !== 1) out.push("Exactly one enabled monitor must be primary.");
-  for (const m of enabled) if (!m.resolution) out.push(`${m.name}: resolution unknown.`);
+  if (enabled.filter((m) => m.primary).length !== 1) out.push(t("editor.problem.onePrimary"));
+  for (const m of enabled) if (!m.resolution) out.push(t("editor.problem.noResolution", { name: m.name }));
   const names = new Map(ms.map((m) => [m.id, m.name]));
   out.push(...layoutProblems(enabledRects(ms), (id) => names.get(id) ?? id));
   return out;

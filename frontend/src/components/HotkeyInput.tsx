@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Dismiss16Regular } from "@fluentui/react-icons";
+import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 /**
@@ -33,12 +34,13 @@ export function HotkeyInput({
   disabled?: boolean;
   onChange: (hotkey: string) => void;
 }) {
+  const t = useT();
   const [recording, setRecording] = useState(false);
   return (
     <div className="flex items-center gap-1">
       <button
         type="button"
-        aria-label={`${label}: ${value || "none"}. Press to record a new hotkey.`}
+        aria-label={t("hotkey.label", { label, value: value || t("hotkey.none") })}
         disabled={disabled}
         onFocus={() => setRecording(true)}
         onBlur={() => setRecording(false)}
@@ -66,10 +68,10 @@ export function HotkeyInput({
           disabled && "opacity-50",
         )}
       >
-        {recording ? "Press a combination…" : value || <span className="font-sans text-text-subtle">None</span>}
+        {recording ? t("hotkey.recording") : value || <span className="font-sans text-text-subtle">{t("hotkey.none")}</span>}
       </button>
       {value && !recording && (
-        <button type="button" aria-label={`Remove the hotkey of ${label}`} disabled={disabled} onClick={() => onChange("")} className="rounded-sm p-1 text-text-muted hover:bg-surface-hover">
+        <button type="button" aria-label={t("hotkey.remove", { label })} disabled={disabled} onClick={() => onChange("")} className="rounded-sm p-1 text-text-muted hover:bg-surface-hover">
           <Dismiss16Regular aria-hidden />
         </button>
       )}
