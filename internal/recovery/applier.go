@@ -201,7 +201,7 @@ func (a *Applier) Apply(ctx context.Context, d display.DesiredTopology, opt Opti
 	if err != nil {
 		return nil, plan, undoBefore(err)
 	}
-	if err := a.store.Save(Record{CreatedAt: time.Now().UTC(), PID: os.Getpid(), Program: a.program, Changes: plan.Changes, Native: native}); err != nil {
+	if err := a.store.Save(Record{CreatedAt: time.Now().UTC(), PID: os.Getpid(), Program: a.program, Changes: plan.Changes, Items: plan.Items, Native: native}); err != nil {
 		return nil, plan, undoBefore(err) // no topology applied yet
 	}
 

@@ -203,3 +203,51 @@ func TestVerify(t *testing.T) {
 		t.Fatalf("expected no mismatches, got %v", got)
 	}
 }
+
+func TestPlanItems(t *testing.T) {
+	s, ids := refSnapshot(t)
+	p, err := display.PlanChange(s, display.DesiredTopology{Monitors: []display.MonitorChange{{ID: ids["BTA"], Resolution: &display.Size{Width: 2560, Height: 1080}, RefreshHz: ptr(60.0)}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(p.Items) != 2 || len(p.Changes) != 2 {
+		t.Fatalf("items %+v, changes %v", p.Items, p.Changes)
+	}
+	res, hz := p.Items[0], p.Items[1]
+	if res.Kind != display.ChangeResolution || res.MonitorID != ids["BTA"] || res.Monitor == "" ||
+		res.FromSize == nil || res.ToSize == nil || *res.ToSize != (display.Size{Width: 2560, Height: 1080}) {
+		t.Fatalf("resolution item: %+v", res)
+	}
+	if hz.Kind != display.ChangeRefresh || hz.FromHz == nil || *hz.FromHz != 165 || *hz.ToHz != 60 {
+		t.Fatalf("refresh item: %+v", hz)
+	}
+	for i, c := range p.Items {
+		if c.String() != p.Changes[i] {
+			t.Fatalf("change %d: %q vs %q", i, c.String(), p.Changes[i])
+		}
+	}
+}
+
+func TestChangeString(t *testing.T) {
+	o0, o90 := display.Orientation(0), display.Orientation(90)
+	hz := 60.0
+	base := display.Change{MonitorID: "ID", Monitor: "Alpha"}
+	for _, tc := range []struct {
+		c    display.Change
+		want string
+	}{
+		{display.Change{Kind: display.ChangeEnable}, "Alpha (ID): enable"},
+		{display.Change{Kind: display.ChangeDisable}, "Alpha (ID): disable"},
+		{display.Change{Kind: display.ChangePrimary}, "Alpha (ID): make primary"},
+		{display.Change{Kind: display.ChangeResolution, FromSize: &display.Size{Width: 1920, Height: 1080}, ToSize: &display.Size{Width: 2560, Height: 1440}}, "Alpha (ID): resolution 1920x1080 -> 2560x1440"},
+		{display.Change{Kind: display.ChangeRefresh, ToHz: &hz}, "Alpha (ID): refresh unknown -> 60 Hz"},
+		{display.Change{Kind: display.ChangeOrientation, FromOrientation: &o0, ToOrientation: &o90}, "Alpha (ID): orientation 0° -> 90°"},
+		{display.Change{Kind: display.ChangePosition, ToPosition: &display.Point{X: -1440, Y: 0}}, "Alpha (ID): position -> -1440,0"},
+	} {
+		c := tc.c
+		c.MonitorID, c.Monitor = base.MonitorID, base.Monitor
+		if got := c.String(); got != tc.want {
+			t.Errorf("%s: %q, want %q", c.Kind, got, tc.want)
+		}
+	}
+}

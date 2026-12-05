@@ -23,12 +23,14 @@ const RecordSchemaVersion = 1
 // Record is the content of pending.json: everything needed to roll back an
 // unconfirmed change even if the process that applied it died.
 type Record struct {
-	SchemaVersion int                  `json:"schemaVersion"`
-	CreatedAt     time.Time            `json:"createdAt"`
-	PID           int                  `json:"pid"`
-	Program       string               `json:"program"`
-	Changes       []string             `json:"changes"`
-	Native        display.NativeConfig `json:"native"`
+	SchemaVersion int       `json:"schemaVersion"`
+	CreatedAt     time.Time `json:"createdAt"`
+	PID           int       `json:"pid"`
+	Program       string    `json:"program"`
+	Changes       []string  `json:"changes"`
+	// Items are Changes as data for the GUI; absent in files written before v1.1.
+	Items  []display.Change     `json:"items,omitempty"`
+	Native display.NativeConfig `json:"native"`
 }
 
 // Store reads and writes the recovery directory.

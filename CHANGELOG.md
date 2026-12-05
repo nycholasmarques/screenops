@@ -9,7 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Settings → *Language*: Automatic (follows the Windows display language), English or Português (Brasil). The choice applies at once in every window and is saved as `language` in `settings.json`; a file without it reads as Automatic, and 1.0 still reads a file that has it. Every screen of the app is translated into Brazilian Portuguese; numbers, refresh rates, dates and times follow the chosen language. Messages that come from the core (the list of changes, profile differences, errors) are still in English.
+- Settings → *Language*: Automatic (follows the Windows display language), English or Português (Brasil). The choice applies at once in every window and is saved as `language` in `settings.json`; a file without it reads as Automatic, and 1.0 still reads a file that has it. Every screen of the app is translated into Brazilian Portuguese; numbers, refresh rates, dates and times follow the chosen language. The list of changes in the confirmation, profile differences and matching reasons, input-switching notes, error titles and what to do, the notification-area tooltip, file-dialog filters and window titles are translated too; the technical detail of an error (Go's message, the Windows API and code) and the reasons a monitor field is unavailable stay in English, as in the log.
+
+### Changed
+
+- The core describes changes, profile differences, matching reasons, mode problems and input notes as data (`items`, `inputs`, `why`, `kind` fields) for the app to word in its language; the English lines stay for the CLI, its JSON output and the log, unchanged. `recovery\pending.json` gains an optional `items` list, which 1.0 ignores, so an interrupted change from 1.1 is still recovered by 1.0. Errors sent to the app carry a `kind`.
 
 ## [1.0.0] - 2026-12-04
 

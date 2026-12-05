@@ -75,6 +75,7 @@ func main() {
 	var app *application.App
 	var confirm *confirmWindow
 	var tr *tray
+	var sw *switcher
 	emit := func(name string, data any) {
 		if app == nil {
 			return
@@ -87,10 +88,13 @@ func main() {
 			confirm.close()
 		}
 		switch name {
-		case services.EventChangeFinished, services.EventTopologyChanged:
+		case services.EventChangeFinished, services.EventTopologyChanged, services.EventLanguageChanged:
 			if tr != nil {
 				go tr.refresh() // current profile mark and tooltip
 			}
+		}
+		if name == services.EventLanguageChanged && sw != nil {
+			sw.retitle()
 		}
 	}
 
@@ -99,19 +103,18 @@ func main() {
 	changes := services.NewChangeService(applier, log, emit)
 	// File dialogs for profile export/import (Wails v3.1.0 DialogManager).
 	pickSave := func(defaultName string) (string, error) {
-		return app.Dialog.SaveFile().SetFilename(defaultName).AddFilter("ScreenOps profiles (*.json)", "*.json").PromptForSingleSelection()
+		return app.Dialog.SaveFile().SetFilename(defaultName).AddFilter(text(textProfilesFilter), "*.json").PromptForSingleSelection()
 	}
 	pickOpen := func() (string, error) {
-		return app.Dialog.OpenFile().CanChooseFiles(true).AddFilter("ScreenOps profiles (*.json)", "*.json").PromptForSingleSelection()
+		return app.Dialog.OpenFile().CanChooseFiles(true).AddFilter(text(textProfilesFilter), "*.json").PromptForSingleSelection()
 	}
 	pickSaveDiagnostics := func(defaultName string) (string, error) {
-		return app.Dialog.SaveFile().SetFilename(defaultName).AddFilter("JSON (*.json)", "*.json").PromptForSingleSelection()
+		return app.Dialog.SaveFile().SetFilename(defaultName).AddFilter(text(textJSONFilter), "*.json").PromptForSingleSelection()
 	}
 	// Wails v3.1.0 Browser.OpenFile hands the path to the shell
 	// (rundll32 url.dll,FileProtocolHandler), which opens folders in Explorer.
 	openPath := func(path string) error { return app.Browser.OpenFile(path) }
 	var win *application.WebviewWindow
-	var sw *switcher
 	themeHooks := services.ThemeHooks{
 		SystemDark: func() bool { return app.Env.IsDarkMode() },
 		// Wails v3.1.0 has no public way to change a window's theme after
@@ -251,6 +254,7 @@ func main() {
 	// HKCU\Software\Microsoft\Windows\CurrentVersion\Run pointing at this
 	// executable (no admin rights).
 	services.ConnectDisplayLanguage(prefs, platform.DisplayLanguage)
+	uiLanguage = func() string { return prefs.Language().Effective }
 	services.ConnectAutostart(prefs, services.AutostartHooks{
 		Enabled: app.Autostart.IsEnabled,
 		Enable: func() error {

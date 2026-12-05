@@ -4,7 +4,8 @@ import { ArrowClockwise16Regular, ArrowUndo16Regular, Checkmark16Regular, PlugCo
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { fieldClass } from "@/components/MonitorDetails";
-import { describeError } from "@/lib/errors";
+import { describeError, errorText } from "@/lib/errors";
+import { describeInputsReason } from "@/lib/describe";
 import { rich, useT } from "@/i18n";
 import { InputService } from "../../bindings/github.com/nycholasmarques/screenops/services";
 import type { InputTestView, InputView, MonitorInputsView } from "../../bindings/github.com/nycholasmarques/screenops/services/models";
@@ -41,7 +42,7 @@ function NameField({ monitorId, input, onSaved, onError }: { monitorId: string; 
       .then(onSaved)
       .catch((err: unknown) => {
         setValue(input.name ?? "");
-        onError(describeError(err).what);
+        onError(errorText(describeError(err)));
       });
   };
   return (
@@ -89,7 +90,7 @@ export function MonitorInputs({ monitorId }: { monitorId: string }) {
         if (v.test) setTest(v.test);
       })
       .catch((err: unknown) => {
-        if (id === latest.current) setError(describeError(err).what);
+        if (id === latest.current) setError(errorText(describeError(err)));
       })
       .finally(() => {
         if (id === latest.current) setLoading(false);
@@ -129,7 +130,7 @@ export function MonitorInputs({ monitorId }: { monitorId: string }) {
   const run = (p: Promise<unknown>) => {
     setBusy(true);
     setError(undefined);
-    p.catch((err: unknown) => setError(describeError(err).what)).finally(() => setBusy(false));
+    p.catch((err: unknown) => setError(errorText(describeError(err)))).finally(() => setBusy(false));
   };
 
   const inputs = view?.inputs ?? [];
@@ -150,7 +151,12 @@ export function MonitorInputs({ monitorId }: { monitorId: string }) {
         </p>
       )}
 
-      {view && !view.supported && <p className="text-sm text-text-muted">{t("inputs.unsupported", { reason: view.reason ?? "" })}</p>}
+      {view && !view.supported && (
+        <p className="text-sm text-text-muted">
+          {t("inputs.unsupported", { reason: describeInputsReason(view.reasonCode, view.reason ?? "") })}
+          {view.reasonDetail && <span className="mt-0.5 block text-xs">{t("error.detail", { what: view.reasonDetail })}</span>}
+        </p>
+      )}
       {((view && !view.supported) || (error && !view)) && (
         <Button size="sm" className="self-start" disabled={loading || running} onClick={load}>
           <ArrowClockwise16Regular aria-hidden />

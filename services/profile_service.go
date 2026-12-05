@@ -46,18 +46,21 @@ type Candidate struct {
 
 // DisplayView is one saved monitor and how it matches now.
 type DisplayView struct {
-	MonitorID   string `json:"monitorId"`
-	Label       string `json:"label"`
-	Enabled     bool   `json:"enabled"`
-	Primary     bool   `json:"primary"`
-	Mode        string `json:"mode,omitempty"`
-	Orientation *int   `json:"orientation,omitempty"`
-	Position    string `json:"position,omitempty"`
+	MonitorID string `json:"monitorId"`
+	Label     string `json:"label"`
+	Enabled   bool   `json:"enabled"`
+	Primary   bool   `json:"primary"`
+	// Resolution and RefreshHz are the saved mode (when the profile sets one).
+	Resolution  *display.Size `json:"resolution,omitempty"`
+	RefreshHz   *float64      `json:"refreshHz,omitempty"`
+	Orientation *int          `json:"orientation,omitempty"`
+	Position    string        `json:"position,omitempty"`
 	// Bounds is the saved desktop rectangle (position + rotated size), for
 	// drawing the layout preview; nil when off or incomplete.
 	Bounds *display.Rect `json:"bounds,omitempty"`
 	Status string        `json:"status"` // exact | probable | ambiguous | missing
-	Reason string        `json:"reason,omitempty"`
+	// Why is set for a match that is not exact.
+	Why *profiles.MatchReason `json:"why,omitempty"`
 	// InputSource is the input the profile switches the monitor to.
 	InputSource *uint8      `json:"inputSource,omitempty"`
 	InputName   string      `json:"inputName,omitempty"` // name given on the Displays screen
@@ -67,22 +70,22 @@ type DisplayView struct {
 
 // ProfileView is a profile with its compatibility against the connected monitors.
 type ProfileView struct {
-	ID             string        `json:"id"`
-	Name           string        `json:"name"`
-	Description    string        `json:"description,omitempty"`
-	UnlistedPolicy string        `json:"unlistedPolicy"`
-	UpdatedAt      time.Time     `json:"updatedAt"`
-	ReadOnly       bool          `json:"readOnly"`
-	Warning        string        `json:"warning,omitempty"`
-	Current        bool          `json:"current"`
-	Favorite       bool          `json:"favorite"`
-	Displays       []DisplayView `json:"displays"`
-	MissingEnabled []string      `json:"missingEnabled,omitempty"`
-	MissingPrimary bool          `json:"missingPrimary"`
-	NeedsChoice    bool          `json:"needsChoice"`
-	Unlisted       []string      `json:"unlisted,omitempty"`
-	Problems       []string      `json:"problems,omitempty"`
-	Differences    []string      `json:"differences,omitempty"`
+	ID             string                 `json:"id"`
+	Name           string                 `json:"name"`
+	Description    string                 `json:"description,omitempty"`
+	UnlistedPolicy string                 `json:"unlistedPolicy"`
+	UpdatedAt      time.Time              `json:"updatedAt"`
+	ReadOnly       bool                   `json:"readOnly"`
+	Warning        string                 `json:"warning,omitempty"` // English detail of ReadOnly
+	Current        bool                   `json:"current"`
+	Favorite       bool                   `json:"favorite"`
+	Displays       []DisplayView          `json:"displays"`
+	MissingEnabled []string               `json:"missingEnabled,omitempty"`
+	MissingPrimary bool                   `json:"missingPrimary"`
+	NeedsChoice    bool                   `json:"needsChoice"`
+	Unlisted       []string               `json:"unlisted,omitempty"`
+	Problems       []profiles.ModeProblem `json:"problems,omitempty"`
+	Differences    []profiles.Difference  `json:"differences,omitempty"`
 }
 
 // ProfilesView is the Profiles screen.
@@ -153,10 +156,18 @@ func view(e profiles.Entry, snap display.Snapshot) ProfileView {
 		ReadOnly: e.ReadOnly, Warning: e.Warning, Current: len(diffs) == 0, NeedsChoice: r.NeedsChoice(), Problems: r.Problems, Differences: diffs}
 	for _, mt := range r.Matches {
 		d := mt.Display
-		dv := DisplayView{MonitorID: d.Monitor.ID, Label: displayName(d), Enabled: d.Enabled, Primary: d.Primary, Status: string(mt.Status), Reason: mt.Reason, InputSource: d.InputSource}
+		dv := DisplayView{MonitorID: d.Monitor.ID, Label: displayName(d), Enabled: d.Enabled, Primary: d.Primary, Status: string(mt.Status), InputSource: d.InputSource}
+		if mt.Why.Kind != "" {
+			why := mt.Why
+			dv.Why = &why
+		}
 		if d.Enabled {
 			if d.Mode != nil {
-				dv.Mode = fmt.Sprintf("%dx%d @ %s", d.Mode.Width, d.Mode.Height, d.Mode.Refresh)
+				dv.Resolution = &display.Size{Width: d.Mode.Width, Height: d.Mode.Height}
+				if d.Mode.Refresh.Denominator != 0 {
+					hz := d.Mode.Refresh.Hz()
+					dv.RefreshHz = &hz
+				}
 			}
 			if d.Orientation != nil {
 				o := int(*d.Orientation)

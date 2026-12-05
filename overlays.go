@@ -47,7 +47,7 @@ func showIdentify(app *application.App, log *slog.Logger, targets []services.Ide
 		q := url.Values{"view": {"identify"}, "n": {strconv.Itoa(t.Number)}, "name": {t.Name}}
 		w := app.Window.NewWithOptions(application.WebviewWindowOptions{
 			Name:              fmt.Sprintf("identify-%d-%d", t.Number, stamp),
-			Title:             "ScreenOps — identify",
+			Title:             text(textIdentifyTitle),
 			Width:             360,
 			Height:            260,
 			Frameless:         true,
@@ -99,7 +99,7 @@ func (c *confirmWindow) open() {
 		}
 		c.win = c.app.Window.NewWithOptions(application.WebviewWindowOptions{
 			Name:            "confirm",
-			Title:           "ScreenOps — keep display settings?",
+			Title:           text(textConfirmTitle),
 			Width:           480,
 			Height:          320,
 			Frameless:       true,

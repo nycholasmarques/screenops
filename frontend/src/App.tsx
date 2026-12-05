@@ -75,7 +75,8 @@ export default function App() {
         const p = ev.data as ShowPage;
         if (p.page && PAGES.some((x) => x.id === p.page)) setPage(p.page);
         // A profile that needs a choice is not an error: the Profiles screen is where to make it.
-        setNotice(p.error ? { kind: p.page === "profiles" ? "info" : "error", text: p.error, detail: fromInfo(p.error, p.detail) } : undefined);
+        const detail = p.error ? fromInfo(p.error, p.detail) : undefined;
+        setNotice(detail ? { kind: p.page === "profiles" ? "info" : "error", text: detail.what, detail } : undefined);
       }),
     [],
   );

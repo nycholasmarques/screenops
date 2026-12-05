@@ -5,7 +5,7 @@ import { t } from "@/i18n";
 export type ApplyPlan = { kind: "current" } | { kind: "blocked"; reason: string } | { kind: "ask"; missing: string[]; choices: DisplayView[] } | { kind: "ready" };
 
 export function applyPlan(p: ProfileView): ApplyPlan {
-  if (p.readOnly) return { kind: "blocked", reason: p.warning || t("profiles.newerVersion") };
+  if (p.readOnly) return { kind: "blocked", reason: t("profiles.newerVersion") };
   if (p.current) return { kind: "current" };
   if (p.missingPrimary) {
     return { kind: "blocked", reason: t("profiles.primaryMissing") };

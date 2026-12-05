@@ -14,6 +14,7 @@ import { MonitorCard } from "@/components/MonitorCard";
 import { useSnapshot } from "@/hooks/useSnapshot";
 import { useNicknames } from "@/hooks/useNicknames";
 import { applyPlan } from "@/lib/profiles";
+import { describeChanges } from "@/lib/describe";
 import { errorNotice, useDisplayChange } from "@/hooks/useDisplayChange";
 import { actionsFor, type ActionKind } from "@/lib/actions";
 import { t, useT } from "@/i18n";
@@ -104,7 +105,7 @@ export function Dashboard({ onOpenProfiles }: { onOpenProfiles: () => void }) {
           <div className="min-w-60 flex-1">
             <p className="font-semibold">{t("dashboard.interrupted")}</p>
             <p className="mt-1 text-sm text-text-muted">
-              {formatDateTime(new Date(change.interrupted.createdAt))} · {(change.interrupted.changes ?? []).join("; ")}
+              {formatDateTime(new Date(change.interrupted.createdAt))} · {(change.interrupted.items ? describeChanges(change.interrupted.items) : (change.interrupted.changes ?? [])).join("; ")}
             </p>
           </div>
           <div className="flex gap-2">

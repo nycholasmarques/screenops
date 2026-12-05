@@ -128,7 +128,7 @@ func TestMonitorInputsWithNames(t *testing.T) {
 	}
 	// A disabled monitor is not reachable.
 	snap, _ := s.mgr.Snapshot(ctx)
-	if v, err := s.MonitorInputs(ctx, snap.Monitors[2].ID); err != nil || v.Supported || v.Reason == "" {
+	if v, err := s.MonitorInputs(ctx, snap.Monitors[2].ID); err != nil || v.Supported || v.Reason == "" || v.ReasonCode != InputsNotActive {
 		t.Fatalf("disabled: %+v %v", v, err)
 	}
 }
@@ -232,7 +232,7 @@ func TestMonitorInputsCachesCapabilities(t *testing.T) {
 	s, id, _ := newTestInputs(t, f)
 	ctx := context.Background()
 	// A garbled reply leaves the card with a reason and caches nothing.
-	if v, err := s.MonitorInputs(ctx, id); err != nil || v.Supported || !strings.HasSuffix(v.Reason, ".") {
+	if v, err := s.MonitorInputs(ctx, id); err != nil || v.Supported || !strings.HasSuffix(v.Reason, ".") || v.ReasonCode == "" {
 		t.Fatalf("garbled: %+v %v", v, err)
 	}
 	if v, err := s.MonitorInputs(ctx, id); err != nil || !v.Supported {

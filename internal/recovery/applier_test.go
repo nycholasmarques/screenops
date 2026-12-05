@@ -98,6 +98,9 @@ func TestApplyConfirm(t *testing.T) {
 	if r.betaActive(t) || !r.pendingExists(t) {
 		t.Fatal("change must be applied with a pending snapshot on disk")
 	}
+	if rec, err := r.store.Load(); err != nil || len(rec.Items) != 1 || rec.Items[0].Kind != display.ChangeDisable || rec.Items[0].String() != rec.Changes[0] {
+		t.Fatalf("saved record: %+v %v", rec, err)
+	}
 	if res := p.Confirm(); res.Outcome != recovery.OutcomeConfirmed || res.Err != nil {
 		t.Fatalf("confirm: %+v", res)
 	}

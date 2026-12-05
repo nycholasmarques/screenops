@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Events } from "@wailsio/runtime";
 import { describeError, fromInfo, type ErrorDetail } from "@/lib/errors";
+import { describeChanges } from "@/lib/describe";
 import { t } from "@/i18n";
 import { ChangeService } from "../../bindings/github.com/nycholasmarques/screenops/services";
 import type { ChangeResult, InterruptedChange, PendingChange } from "../../bindings/github.com/nycholasmarques/screenops/services/models";
@@ -30,7 +31,10 @@ export function errorNotice(err: unknown, prefix?: string): ChangeNotice {
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 function noticeFor(r: ChangeResult): ChangeNotice {
-  if (r.error) return { kind: "error", text: r.error, detail: fromInfo(r.error, r.detail) };
+  if (r.error) {
+    const detail = fromInfo(r.error, r.detail);
+    return { kind: "error", text: detail.what, detail };
+  }
   switch (r.outcome) {
     case "confirmed":
       return { kind: "success", text: t("change.kept") };
@@ -60,8 +64,8 @@ export function useDisplayChange(onSettled: () => void) {
   }, []);
 
   useEffect(() => {
-    ChangeService.ChangeBlockedReason()
-      .then((r) => setBlocked(r || undefined))
+    ChangeService.ChangeBlocked()
+      .then((info) => setBlocked(info ? blockedText(fromInfo(info.what, info)) : undefined))
       .catch((err: unknown) => setBlocked(t("error.checkBlocked", { error: message(err) })));
     checkInterrupted();
     return Events.On(EVENT_FINISHED, (ev) => {
@@ -77,7 +81,7 @@ export function useDisplayChange(onSettled: () => void) {
     setState({ status: "applying", label });
     start()
       .then((p) => {
-        setState({ status: "pending", changes: p.changes ?? [], deadline: p.deadlineUnixMs, total: p.timeoutSeconds });
+        setState({ status: "pending", changes: describeChanges(p.items, p.inputs), deadline: p.deadlineUnixMs, total: p.timeoutSeconds });
         settled.current();
       })
       .catch((err: unknown) => {
@@ -122,4 +126,9 @@ export function useDisplayChange(onSettled: () => void) {
     revert: () => finish(false),
     recover,
   };
+}
+
+/** Why changes are blocked, as one tooltip: the reason and what to do. */
+function blockedText(d: ErrorDetail): string {
+  return d.action ? `${d.what}. ${d.action}` : d.what;
 }

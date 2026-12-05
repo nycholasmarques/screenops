@@ -37,7 +37,7 @@ func (r *Report) Resolve(choose Chooser) error {
 			continue
 		}
 		if choose == nil {
-			return fmt.Errorf("%w: %s is %s (%s); confirm it in an interactive terminal", ErrIncompatible, mt.Display, mt.Status, mt.Reason)
+			return fmt.Errorf("%w: %s is %s (%s); confirm it in an interactive terminal", ErrIncompatible, mt.Display, mt.Status, mt.Reason())
 		}
 		var free []display.Monitor
 		for _, c := range mt.Candidates {
@@ -130,8 +130,8 @@ func Desired(p Profile, r Report, allowPartial bool) (d display.DesiredTopology,
 // Differences lists how the connected monitors differ from the profile;
 // none means the profile is the current configuration. Only exact
 // matches count: a probable or ambiguous match is a difference.
-func Differences(p Profile, r Report) []string {
-	var out []string
+func Differences(p Profile, r Report) []Difference {
+	var out []Difference
 	var origin display.Point
 	for _, mt := range r.Matches {
 		if mt.Monitor != nil && mt.Monitor.Primary && mt.Monitor.Bounds != nil {
@@ -140,49 +140,57 @@ func Differences(p Profile, r Report) []string {
 	}
 	for _, mt := range r.Matches {
 		dd := mt.Display
+		base := Difference{Monitor: displayLabel(dd), MonitorID: dd.Monitor.ID}
+		add := func(d Difference) {
+			d.Monitor, d.MonitorID = base.Monitor, base.MonitorID
+			out = append(out, d)
+		}
 		if mt.Status == MatchMissing {
 			if dd.Enabled {
-				out = append(out, dd.String()+": not connected")
+				add(Difference{Kind: DiffNotConnected})
 			}
 			continue
 		}
 		if mt.Status != MatchExact {
-			out = append(out, fmt.Sprintf("%s: %s match", dd, mt.Status))
+			add(Difference{Kind: DiffUnconfirmed, Status: mt.Status})
 			continue
 		}
 		m := mt.Monitor
 		active := m.State == display.StateActive
 		if active != dd.Enabled {
-			out = append(out, fmt.Sprintf("%s: enabled is %v, profile wants %v", dd, active, dd.Enabled))
+			add(Difference{Kind: DiffEnabled, Now: active})
 			continue
 		}
 		if !active {
 			continue
 		}
 		if m.Primary != dd.Primary {
-			out = append(out, fmt.Sprintf("%s: primary is %v, profile wants %v", dd, m.Primary, dd.Primary))
+			add(Difference{Kind: DiffPrimary, Now: m.Primary})
 		}
 		if dd.Mode != nil {
 			if m.Resolution == nil || m.Resolution.Width != dd.Mode.Width || m.Resolution.Height != dd.Mode.Height {
-				out = append(out, fmt.Sprintf("%s: resolution differs (profile %dx%d)", dd, dd.Mode.Width, dd.Mode.Height))
+				add(Difference{Kind: DiffResolution, Size: &display.Size{Width: dd.Mode.Width, Height: dd.Mode.Height}})
 			} else if m.Refresh == nil || math.Abs(m.Refresh.Hz()-dd.Mode.Refresh.Hz()) >= 0.5 {
-				out = append(out, fmt.Sprintf("%s: refresh differs (profile %s)", dd, dd.Mode.Refresh))
+				hz := dd.Mode.Refresh.Hz()
+				add(Difference{Kind: DiffRefresh, Hz: &hz})
 			}
 		}
 		if dd.Orientation != nil && (m.Orientation == nil || *m.Orientation != *dd.Orientation) {
-			out = append(out, fmt.Sprintf("%s: orientation differs (profile %d°)", dd, *dd.Orientation))
+			o := *dd.Orientation
+			add(Difference{Kind: DiffOrientation, Orientation: &o})
 		}
 		if dd.Position != nil && m.Bounds != nil {
 			at := display.Point{X: m.Bounds.X - origin.X, Y: m.Bounds.Y - origin.Y}
 			if at != *dd.Position {
-				out = append(out, fmt.Sprintf("%s: position %d,%d, profile %d,%d", dd, at.X, at.Y, dd.Position.X, dd.Position.Y))
+				want := *dd.Position
+				add(Difference{Kind: DiffPosition, At: &at, Want: &want})
 			}
 		}
 	}
 	if p.UnlistedPolicy == UnlistedDisable {
 		for _, m := range r.Unlisted {
 			if m.State == display.StateActive {
-				out = append(out, fmt.Sprintf("%s (%s): active, profile disables unlisted monitors", m.Name, m.ID))
+				out = append(out, Difference{Kind: DiffUnlistedActive, Monitor: m.Name, MonitorID: m.ID})
 			}
 		}
 	}

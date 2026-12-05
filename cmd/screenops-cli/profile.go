@@ -142,7 +142,7 @@ func rows(e cliEnv) ([]profileRow, error) {
 	out := make([]profileRow, 0, len(all))
 	for _, en := range all {
 		diffs := profiles.Differences(en.Profile, profiles.MatchProfile(en.Profile, snap))
-		out = append(out, profileRow{Profile: en.Profile, Current: len(diffs) == 0, ReadOnly: en.ReadOnly, Warning: en.Warning, Differences: diffs})
+		out = append(out, profileRow{Profile: en.Profile, Current: len(diffs) == 0, ReadOnly: en.ReadOnly, Warning: en.Warning, Differences: profiles.Strings(diffs)})
 	}
 	return out, nil
 }
@@ -213,9 +213,9 @@ func profileShow(e cliEnv, query string) error {
 	r := profiles.MatchProfile(p, snap)
 	diffs := profiles.Differences(p, r)
 	if e.opt.json {
-		out := showJSON{Profile: p, ReadOnly: en.ReadOnly, Problems: r.Problems, Differences: diffs}
+		out := showJSON{Profile: p, ReadOnly: en.ReadOnly, Problems: profiles.Strings(r.Problems), Differences: profiles.Strings(diffs)}
 		for _, mt := range r.Matches {
-			mj := matchJSON{Monitor: mt.Display.Monitor.ID, Status: string(mt.Status), Reason: mt.Reason}
+			mj := matchJSON{Monitor: mt.Display.Monitor.ID, Status: string(mt.Status), Reason: mt.Reason()}
 			if mt.Monitor != nil {
 				mj.Present = mt.Monitor.ID
 			}
@@ -255,8 +255,8 @@ func profileShow(e cliEnv, query string) error {
 			}
 		}
 		now := string(mt.Status)
-		if mt.Status != profiles.MatchExact && mt.Reason != "" {
-			now += " — " + mt.Reason
+		if mt.Status != profiles.MatchExact && mt.Reason() != "" {
+			now += " — " + mt.Reason()
 		}
 		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\t%s\t%s\n", d, state, yesNo(d.Primary), mode, orient, pos, now)
 	}
@@ -370,7 +370,7 @@ func answerYes(in *bufio.Reader) bool {
 // answer declines, so nothing is ever picked silently.
 func chooser(in *bufio.Reader, w io.Writer) profiles.Chooser {
 	return func(mt profiles.Match) (*display.Monitor, error) {
-		fmt.Fprintf(w, "\n%s is %s: %s\n", mt.Display, mt.Status, mt.Reason)
+		fmt.Fprintf(w, "\n%s is %s: %s\n", mt.Display, mt.Status, mt.Reason())
 		if mt.Status == profiles.MatchProbable {
 			c := mt.Candidates[0]
 			fmt.Fprintf(w, "Use %s (%s, %s)? [y/N] ", c.Name, c.ID, c.Identity.DevicePath)

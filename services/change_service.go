@@ -22,9 +22,13 @@ const EventChangePending = "display:change-pending"
 
 // PendingChange describes an applied change waiting for confirmation.
 type PendingChange struct {
-	Changes        []string `json:"changes"`
-	DeadlineUnixMs int64    `json:"deadlineUnixMs"`
-	TimeoutSeconds int      `json:"timeoutSeconds"`
+	// Changes is the English list (layout changes, then input notes);
+	// Items and Inputs are the same as data for the GUI.
+	Changes        []string         `json:"changes"`
+	Items          []display.Change `json:"items"`
+	Inputs         []InputNote      `json:"inputs"`
+	DeadlineUnixMs int64            `json:"deadlineUnixMs"`
+	TimeoutSeconds int              `json:"timeoutSeconds"`
 }
 
 // ChangeResult is the final state of a change.
@@ -40,6 +44,9 @@ type InterruptedChange struct {
 	CreatedAt time.Time `json:"createdAt"`
 	Program   string    `json:"program"`
 	Changes   []string  `json:"changes"`
+	// Items is nil for a change saved by a version before v1.1; the GUI
+	// then shows Changes as saved, in English.
+	Items []display.Change `json:"items"`
 }
 
 // ChangeService exposes the safe apply pipeline to the UI. The
@@ -72,7 +79,8 @@ func (s *ChangeService) ApplyChange(ctx context.Context, c display.MonitorChange
 
 // Preview is the result of checking an edited layout without applying it.
 type Preview struct {
-	Changes []string `json:"changes"`
+	Changes []string         `json:"changes"`
+	Items   []display.Change `json:"items"`
 	// Error is why the layout cannot be applied ("" when Windows accepted it
 	// in validate-only mode).
 	Error  string     `json:"error,omitempty"`
@@ -87,9 +95,9 @@ func (s *ChangeService) PreviewTopology(ctx context.Context, d display.DesiredTo
 	defer cancel()
 	d.SchemaVersion = display.SchemaVersion
 	_, plan, err := s.applier.Apply(ctx, d, recovery.Options{DryRun: true})
-	out := Preview{Changes: plan.Changes}
+	out := Preview{Changes: plan.Changes, Items: plan.Items}
 	if out.Changes == nil {
-		out.Changes = []string{}
+		out.Changes, out.Items = []string{}, []display.Change{}
 	}
 	if err != nil {
 		out.Error = err.Error()
@@ -115,7 +123,7 @@ func (s *ChangeService) start(ctx context.Context, d display.DesiredTopology) (P
 // startWith is start with hooks run around the topology change (profile
 // input switches); notes are added to the listed changes
 // and steps extends the time limit (each switch takes seconds over I²C).
-func (s *ChangeService) startWith(ctx context.Context, d display.DesiredTopology, hooks *recovery.Hooks, notes []string, steps int) (PendingChange, error) {
+func (s *ChangeService) startWith(ctx context.Context, d display.DesiredTopology, hooks *recovery.Hooks, notes []InputNote, steps int) (PendingChange, error) {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second+time.Duration(steps)*20*time.Second)
 	defer cancel()
 	s.mu.Lock()
@@ -126,7 +134,14 @@ func (s *ChangeService) startWith(ctx context.Context, d display.DesiredTopology
 		s.log.Warn("ui change failed", "changes", plan.Summary(), "err", err)
 		return PendingChange{}, err
 	}
-	info := PendingChange{Changes: append(append([]string{}, plan.Changes...), notes...), DeadlineUnixMs: p.Deadline.UnixMilli(), TimeoutSeconds: int(timeout / time.Second)}
+	changes := append([]string{}, plan.Changes...)
+	for _, n := range notes {
+		changes = append(changes, n.String())
+	}
+	if notes == nil {
+		notes = []InputNote{}
+	}
+	info := PendingChange{Changes: changes, Items: plan.Items, Inputs: notes, DeadlineUnixMs: p.Deadline.UnixMilli(), TimeoutSeconds: int(timeout / time.Second)}
 	s.mu.Lock()
 	s.pending, s.pendingInfo = p, info
 	s.mu.Unlock()
@@ -188,14 +203,15 @@ func (s *ChangeService) RevertChange() (ChangeResult, error) {
 	return toResult(p.Revert()), nil
 }
 
-// ChangeBlockedReason returns why display changes are disabled for this
-// process (e.g. it runs under another Windows account), or "" when allowed.
-// The UI shows it on every action instead of letting the user try.
-func (s *ChangeService) ChangeBlockedReason() string {
+// ChangeBlocked returns why display changes are disabled for this process
+// (e.g. it runs under another Windows account), or nil when allowed. The
+// UI shows it on every action instead of letting the user try.
+func (s *ChangeService) ChangeBlocked() *ErrorInfo {
 	if err := s.applier.CheckGuard(); err != nil {
-		return err.Error()
+		d := Describe(err)
+		return &d
 	}
-	return ""
+	return nil
 }
 
 // InterruptedChange returns the interrupted change, or nil.
@@ -204,7 +220,7 @@ func (s *ChangeService) InterruptedChange() (*InterruptedChange, error) {
 	if err != nil || rec == nil {
 		return nil, err
 	}
-	return &InterruptedChange{CreatedAt: rec.CreatedAt, Program: rec.Program, Changes: rec.Changes}, nil
+	return &InterruptedChange{CreatedAt: rec.CreatedAt, Program: rec.Program, Changes: rec.Changes, Items: rec.Items}, nil
 }
 
 // RecoverInterrupted restores the configuration saved before the interrupted change.

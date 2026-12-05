@@ -56,10 +56,66 @@ func (t TargetState) Bounds() Rect {
 	return Rect{X: t.Position.X, Y: t.Position.Y, Width: w, Height: h}
 }
 
+// ChangeKind is what a planned change does to one monitor.
+type ChangeKind string
+
+const (
+	ChangeEnable      ChangeKind = "enable"
+	ChangeDisable     ChangeKind = "disable"
+	ChangePrimary     ChangeKind = "primary"
+	ChangeResolution  ChangeKind = "resolution"
+	ChangeRefresh     ChangeKind = "refresh"
+	ChangeOrientation ChangeKind = "orientation"
+	ChangePosition    ChangeKind = "position"
+)
+
+// Change is one planned change as data, so the GUI can word it in the
+// user's language; String gives the English line of the CLI and the log.
+// Only the fields of its kind are set.
+type Change struct {
+	Kind      ChangeKind `json:"kind"`
+	MonitorID string     `json:"monitorId"`
+	Monitor   string     `json:"monitor"`
+	FromSize  *Size      `json:"fromSize,omitempty"`
+	ToSize    *Size      `json:"toSize,omitempty"`
+	// FromHz is nil when the current rate is unknown.
+	FromHz          *float64     `json:"fromHz,omitempty"`
+	ToHz            *float64     `json:"toHz,omitempty"`
+	FromOrientation *Orientation `json:"fromOrientation,omitempty"`
+	ToOrientation   *Orientation `json:"toOrientation,omitempty"`
+	ToPosition      *Point       `json:"toPosition,omitempty"`
+}
+
+func (c Change) String() string {
+	label := fmt.Sprintf("%s (%s)", c.Monitor, c.MonitorID)
+	switch c.Kind {
+	case ChangeEnable:
+		return label + ": enable"
+	case ChangeDisable:
+		return label + ": disable"
+	case ChangePrimary:
+		return label + ": make primary"
+	case ChangeResolution:
+		return fmt.Sprintf("%s: resolution %dx%d -> %dx%d", label, c.FromSize.Width, c.FromSize.Height, c.ToSize.Width, c.ToSize.Height)
+	case ChangeRefresh:
+		from := "unknown"
+		if c.FromHz != nil {
+			from = fmt.Sprintf("%g Hz", *c.FromHz)
+		}
+		return fmt.Sprintf("%s: refresh %s -> %g Hz", label, from, *c.ToHz)
+	case ChangeOrientation:
+		return fmt.Sprintf("%s: orientation %d° -> %d°", label, *c.FromOrientation, *c.ToOrientation)
+	case ChangePosition:
+		return fmt.Sprintf("%s: position -> %d,%d", label, c.ToPosition.X, c.ToPosition.Y)
+	}
+	return fmt.Sprintf("%s: %s", label, c.Kind)
+}
+
 // Plan is a validated, complete target configuration.
 type Plan struct {
 	Targets []TargetState `json:"targets"` // every known monitor, enabled or not
-	Changes []string      `json:"changes"` // human-readable diff
+	Items   []Change      `json:"items"`
+	Changes []string      `json:"changes"` // Items in English, for the CLI and logs
 }
 
 // Enabled returns the targets that will be part of the desktop, primary first.
@@ -116,7 +172,7 @@ func PlanChange(snap Snapshot, d DesiredTopology) (Plan, error) {
 	if len(d.Monitors) == 0 {
 		return Plan{}, invalid("no monitor changes requested")
 	}
-	var changes []string
+	var items []Change
 	touched := map[string]bool{}
 	explicitPos := map[string]bool{}
 	resized := map[string]Rect{} // id -> bounds before the change
@@ -138,6 +194,10 @@ func PlanChange(snap Snapshot, d DesiredTopology) (Plan, error) {
 		before := t.Bounds()
 		oldRefresh := t.Refresh // for the summary; a resolution change clears t.Refresh
 		label := fmt.Sprintf("%s (%s)", t.Name, t.ID)
+		add := func(c Change) {
+			c.MonitorID, c.Monitor = t.ID, t.Name
+			items = append(items, c)
+		}
 
 		if c.Enabled != nil && *c.Enabled != t.Enabled {
 			t.Enabled = *c.Enabled
@@ -145,9 +205,9 @@ func PlanChange(snap Snapshot, d DesiredTopology) (Plan, error) {
 				if t.Resolution.Width == 0 && c.Resolution == nil {
 					return Plan{}, invalid("%s: native resolution unknown; pass a resolution to enable it", label)
 				}
-				changes = append(changes, label+": enable")
+				add(Change{Kind: ChangeEnable})
 			} else {
-				changes = append(changes, label+": disable")
+				add(Change{Kind: ChangeDisable})
 			}
 		}
 		if c.Primary {
@@ -159,14 +219,15 @@ func PlanChange(snap Snapshot, d DesiredTopology) (Plan, error) {
 			}
 			newPrimary = m.ID
 			if !t.Primary {
-				changes = append(changes, label+": make primary")
+				add(Change{Kind: ChangePrimary})
 			}
 		}
 		if c.Resolution != nil && *c.Resolution != t.Resolution {
 			if t.WasEnabled && len(m.AvailableModes) > 0 && !hasResolution(m.AvailableModes, *c.Resolution) {
 				return Plan{}, invalid("%s: %dx%d is not in the monitor's mode list", label, c.Resolution.Width, c.Resolution.Height)
 			}
-			changes = append(changes, fmt.Sprintf("%s: resolution %dx%d -> %dx%d", label, t.Resolution.Width, t.Resolution.Height, c.Resolution.Width, c.Resolution.Height))
+			from, to := t.Resolution, *c.Resolution
+			add(Change{Kind: ChangeResolution, FromSize: &from, ToSize: &to})
 			t.Resolution = *c.Resolution
 			t.Refresh = nil // the old rate may not exist at the new size; set below if requested
 			t.ModeChanged = true
@@ -181,7 +242,12 @@ func PlanChange(snap Snapshot, d DesiredTopology) (Plan, error) {
 			}
 			if t.Refresh == nil || math.Abs(t.Refresh.Hz()-hz) >= 0.5 {
 				r := Rational{Numerator: uint32(math.Round(hz * 1000)), Denominator: 1000}
-				changes = append(changes, fmt.Sprintf("%s: refresh %s -> %g Hz", label, refreshLabel(oldRefresh), hz))
+				ch := Change{Kind: ChangeRefresh, ToHz: &hz}
+				if oldRefresh != nil && oldRefresh.Denominator != 0 {
+					from := oldRefresh.Hz()
+					ch.FromHz = &from
+				}
+				add(ch)
 				t.Refresh = &r
 				t.ModeChanged = true
 			}
@@ -192,13 +258,15 @@ func PlanChange(snap Snapshot, d DesiredTopology) (Plan, error) {
 			default:
 				return Plan{}, invalid("%s: orientation must be 0, 90, 180 or 270", label)
 			}
-			changes = append(changes, fmt.Sprintf("%s: orientation %d° -> %d°", label, t.Orientation, *c.Orientation))
+			from, to := t.Orientation, *c.Orientation
+			add(Change{Kind: ChangeOrientation, FromOrientation: &from, ToOrientation: &to})
 			t.Orientation = *c.Orientation
 			t.ModeChanged = true
 		}
 		if c.Position != nil {
 			if *c.Position != t.Position || !t.WasEnabled {
-				changes = append(changes, fmt.Sprintf("%s: position -> %d,%d", label, c.Position.X, c.Position.Y))
+				to := *c.Position
+				add(Change{Kind: ChangePosition, ToPosition: &to})
 			}
 			t.Position = *c.Position
 			explicitPos[m.ID] = true
@@ -295,10 +363,14 @@ func PlanChange(snap Snapshot, d DesiredTopology) (Plan, error) {
 		return Plan{}, fmt.Errorf("%w; pass explicit positions", err)
 	}
 
-	if len(changes) == 0 {
+	if len(items) == 0 {
 		return Plan{}, invalid("nothing to change: the requested state is already active")
 	}
-	return Plan{Targets: targets, Changes: changes}, nil
+	changes := make([]string, len(items))
+	for i, c := range items {
+		changes[i] = c.String()
+	}
+	return Plan{Targets: targets, Items: items, Changes: changes}, nil
 }
 
 // CheckLayout reports whether desktop rectangles form a valid Windows layout:

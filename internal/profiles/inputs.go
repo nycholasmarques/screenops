@@ -18,6 +18,35 @@ const (
 	InputAfterConfirm InputWhen = "after-confirm"
 )
 
+// InputSkip says why an input step cannot run.
+type InputSkip string
+
+const (
+	SkipNotConnected InputSkip = "not-connected"
+	// SkipAlreadyOff: the profile turns the monitor off and Windows already
+	// has it off, so it cannot be reached over DDC/CI.
+	SkipAlreadyOff InputSkip = "already-off"
+	// SkipHidden: the user hid input switching for this monitor.
+	SkipHidden InputSkip = "hidden"
+	// SkipInputsOff: input switching is off in Settings (every step).
+	SkipInputsOff InputSkip = "inputs-off"
+)
+
+// Text is the English reason, for logs and the CLI.
+func (s InputSkip) Text() string {
+	switch s {
+	case SkipNotConnected:
+		return "not connected"
+	case SkipAlreadyOff:
+		return "already off in Windows, where ScreenOps cannot reach it over DDC/CI"
+	case SkipHidden:
+		return "input switching is hidden for this monitor"
+	case SkipInputsOff:
+		return "input switching is off in Settings"
+	}
+	return string(s)
+}
+
 // InputStep is one input switch of a profile apply.
 type InputStep struct {
 	MonitorID string // the connected monitor (present ID)
@@ -26,7 +55,7 @@ type InputStep struct {
 	When      InputWhen
 	// Skip says why the step cannot run ("" when it can); skipped steps are
 	// reported, never dropped silently.
-	Skip string
+	Skip InputSkip
 }
 
 // InputSteps lists the input switches of profile p against the matches in
@@ -42,11 +71,11 @@ func InputSteps(p Profile, r Report) []InputStep {
 		m := mt.Monitor
 		switch {
 		case m == nil:
-			st.Skip = "not connected"
+			st.Skip = SkipNotConnected
 		case !d.Enabled && m.State == display.StateActive:
 			st.When = InputBeforeApply
 		case !d.Enabled:
-			st.Skip = "already off in Windows, where ScreenOps cannot reach it over DDC/CI"
+			st.Skip = SkipAlreadyOff
 		case m.State == display.StateActive:
 			st.When = InputAfterConfirm
 		default:

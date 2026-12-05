@@ -7,6 +7,7 @@ import { ConfirmCountdown } from "@/components/ConfirmCountdown";
 import { LayoutEditor } from "@/components/LayoutEditor";
 import { ErrorDetails } from "@/components/ErrorDetails";
 import { describeError, fromInfo, type ErrorDetail } from "@/lib/errors";
+import { describeChanges } from "@/lib/describe";
 import { MonitorDetails } from "@/components/MonitorDetails";
 import { MonitorInputs } from "@/components/MonitorInputs";
 import { useExperimentalInputs } from "@/hooks/useExperimentalInputs";
@@ -211,10 +212,10 @@ export function Displays() {
                   ? t("displays.preview.rejected")
                   : t("displays.preview.accepted")}
           </AlertDialogDescription>
-          {(preview?.result?.changes?.length ?? 0) > 0 && (
+          {(preview?.result?.items?.length ?? 0) > 0 && (
             <ul className="mt-4 space-y-1 text-[13px] text-text-muted">
-              {preview!.result!.changes!.map((c) => (
-                <li key={c}>· {c}</li>
+              {describeChanges(preview!.result!.items).map((c, i) => (
+                <li key={i}>· {c}</li>
               ))}
             </ul>
           )}
@@ -222,7 +223,7 @@ export function Displays() {
             <p role="alert" className="mt-4 flex gap-2 text-sm text-danger">
               <ErrorCircle20Regular className="mt-0.5 shrink-0" aria-hidden />
               <span>
-                {preview?.error?.what ?? preview?.result?.error}
+                {preview?.error?.what ?? (preview?.result?.error ? fromInfo(preview.result.error, preview.result.detail).what : undefined)}
                 <ErrorDetails detail={preview?.error ?? (preview?.result?.error ? fromInfo(preview.result.error, preview.result.detail) : undefined)} />
               </span>
             </p>

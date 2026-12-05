@@ -55,7 +55,11 @@ type MonitorInputsView struct {
 	// Supported: the monitor answered and declares input values. Reason
 	// says why not otherwise.
 	Supported bool   `json:"supported"`
-	Reason    string `json:"reason,omitempty"`
+	Reason    string `json:"reason,omitempty"` // English
+	// ReasonCode is Reason as a code the GUI words in the user's language;
+	// ReasonDetail is the technical part (an error message), if any.
+	ReasonCode   InputsReason `json:"reasonCode,omitempty"`
+	ReasonDetail string       `json:"reasonDetail,omitempty"`
 	// MarkedUnsupported: the user hid input switching for this monitor,
 	// e.g. after a test that did not switch.
 	MarkedUnsupported bool           `json:"markedUnsupported"`
@@ -146,14 +150,15 @@ func (s *InputService) MonitorInputs(ctx context.Context, monitorID string) (Mon
 	}
 	s.mu.Unlock()
 	if m.State != display.StateActive || m.GDIDeviceName == "" {
-		v.Reason = "The monitor is not on the desktop; ScreenOps reaches only active monitors over DDC/CI."
+		v.ReasonCode = InputsNotActive
+		v.Reason = v.ReasonCode.Text("")
 		return v, nil
 	}
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	caps, input, reason := s.readInputs(ctx, m)
-	if reason != "" {
-		v.Reason = sentence(reason)
+	caps, input, code, detail := s.readInputs(ctx, m)
+	if code != "" {
+		v.ReasonCode, v.ReasonDetail, v.Reason = code, detail, code.Text(detail)
 		return v, nil
 	}
 	names := map[uint8]string{}
@@ -169,9 +174,40 @@ func (s *InputService) MonitorInputs(ctx context.Context, monitorID string) (Mon
 	return v, nil
 }
 
+// InputsReason is why a monitor's inputs cannot be listed.
+type InputsReason string
+
+const (
+	InputsNotActive       InputsReason = "not-active"
+	InputsNoAnswer        InputsReason = "no-answer"
+	InputsNoCapabilities  InputsReason = "no-capabilities"
+	InputsBadCapabilities InputsReason = "bad-capabilities"
+	InputsNoInputSource   InputsReason = "no-input-source"
+	InputsNoInputValues   InputsReason = "no-input-values"
+)
+
+// Text is the English sentence, with the technical detail where there is one.
+func (r InputsReason) Text(detail string) string {
+	switch r {
+	case InputsNotActive:
+		return "The monitor is not on the desktop; ScreenOps reaches only active monitors over DDC/CI."
+	case InputsNoAnswer:
+		return sentence("The monitor did not answer over DDC/CI: " + detail)
+	case InputsNoCapabilities:
+		return sentence("The monitor did not send its capabilities: " + detail)
+	case InputsBadCapabilities:
+		return sentence("The monitor's capabilities could not be read: " + detail)
+	case InputsNoInputSource:
+		return "The monitor does not offer input switching over DDC/CI (no VCP 0x60 in its capabilities)."
+	case InputsNoInputValues:
+		return "The monitor does not list its input values; ScreenOps does not guess them."
+	}
+	return sentence(string(r) + ": " + detail)
+}
+
 // readInputs returns the monitor's capabilities (cached after the first
 // good read) and current input, or why the monitor cannot switch inputs.
-func (s *InputService) readInputs(ctx context.Context, m display.Monitor) (ddc.Capabilities, *uint32, string) {
+func (s *InputService) readInputs(ctx context.Context, m display.Monitor) (ddc.Capabilities, *uint32, InputsReason, string) {
 	s.mu.Lock()
 	caps, cached := s.caps[m.ID]
 	s.mu.Unlock()
@@ -180,32 +216,32 @@ func (s *InputService) readInputs(ctx context.Context, m display.Monitor) (ddc.C
 		cur, err := s.hooks.ReadInput(ctx, m.GDIDeviceName)
 		s.log.Info("ddc: input read", "monitor", m.ID, "took", time.Since(start), "err", err)
 		if err != nil {
-			return caps, nil, "The monitor did not answer over DDC/CI: " + err.Error()
+			return caps, nil, InputsNoAnswer, err.Error()
 		}
-		return caps, &cur, ""
+		return caps, &cur, "", ""
 	}
 	r, err := s.hooks.Read(ctx, m.GDIDeviceName)
 	s.log.Info("ddc: monitor read", "monitor", m.ID, "took", time.Since(start), "err", err,
 		"capsAttempts", r.CapabilitiesAttempts, "capsErr", r.CapabilitiesErr, "inputErr", r.InputErr)
 	if err != nil {
-		return caps, nil, "The monitor did not answer over DDC/CI: " + err.Error()
+		return caps, nil, InputsNoAnswer, err.Error()
 	}
 	if r.CapabilitiesErr != "" {
-		return caps, nil, "The monitor did not send its capabilities: " + r.CapabilitiesErr
+		return caps, nil, InputsNoCapabilities, r.CapabilitiesErr
 	}
 	caps, err = ddc.ParseCapabilities(r.Capabilities)
 	switch {
 	case err != nil:
-		return caps, nil, "The monitor's capabilities could not be read: " + err.Error()
+		return caps, nil, InputsBadCapabilities, err.Error()
 	case !caps.HasInputSource:
-		return caps, nil, "The monitor does not offer input switching over DDC/CI (no VCP 0x60 in its capabilities)."
+		return caps, nil, InputsNoInputSource, ""
 	case len(caps.InputValues) == 0:
-		return caps, nil, "The monitor does not list its input values; ScreenOps does not guess them."
+		return caps, nil, InputsNoInputValues, ""
 	}
 	s.mu.Lock()
 	s.caps[m.ID] = caps
 	s.mu.Unlock()
-	return caps, r.Input, ""
+	return caps, r.Input, "", ""
 }
 
 // sentence ends a reason built from an error message with a full stop.

@@ -73,7 +73,7 @@ func TestMatchWeakMonitorOnAnotherPortIsProbable(t *testing.T) {
 	ms[2].Identity.DevicePath = `\?\DISPLAY#GMA3C24#7`
 	r := MatchProfile(p, snapOf(t, ms))
 	gamma := statusOf(t, r, "GMA")
-	if gamma.Status != MatchProbable || gamma.Monitor == nil || gamma.Monitor.ID == gamma.Display.Monitor.ID {
+	if gamma.Status != MatchProbable || gamma.Why.Kind != ReasonSameModelNoSerial || gamma.Monitor == nil || gamma.Monitor.ID == gamma.Display.Monitor.ID {
 		t.Fatalf("Gamma: %+v", gamma)
 	}
 	if !r.NeedsChoice() || len(r.Unlisted) != 0 {
@@ -97,7 +97,7 @@ func TestMatchIdenticalTwinsWithoutSerialAreAmbiguous(t *testing.T) {
 	for _, m := range r.Matches {
 		if m.Display.Monitor.Identity.ManufacturerID == "GMA" {
 			n++
-			if m.Status != MatchAmbiguous || len(m.Candidates) != 2 || m.Monitor != nil {
+			if m.Status != MatchAmbiguous || m.Why.Kind != ReasonTwinNoSerial || len(m.Candidates) != 2 || m.Monitor != nil {
 				t.Fatalf("twin must be ambiguous with both candidates: %+v", m)
 			}
 		}
@@ -112,7 +112,7 @@ func TestMatchOtherUnitOfSameModelIsNotTheSavedOne(t *testing.T) {
 	ms := displaytest.ReferenceSetup()
 	ms[1].Identity.SerialString = "OTHER-UNIT"
 	r := MatchProfile(p, snapOf(t, ms))
-	if beta := statusOf(t, r, "BTA"); beta.Status != MatchMissing {
+	if beta := statusOf(t, r, "BTA"); beta.Status != MatchMissing || beta.Why.Kind != ReasonNotConnected {
 		t.Fatalf("a different serial is a different monitor: %+v", beta)
 	}
 	if len(r.Unlisted) != 1 || r.Unlisted[0].Identity.SerialString != "OTHER-UNIT" {
@@ -136,7 +136,7 @@ func TestMatchReportsUnsupportedModesAndUnlisted(t *testing.T) {
 	}
 	p.Displays = only
 	r := MatchProfile(p, s)
-	if len(r.Problems) != 1 || len(r.Unlisted) != 1 || r.Unlisted[0].Identity.ManufacturerID != "GMA" {
+	if len(r.Problems) != 1 || r.Problems[0].Hz != nil || r.Problems[0].Size.Width != 1234 || len(r.Unlisted) != 1 || r.Unlisted[0].Identity.ManufacturerID != "GMA" {
 		t.Fatalf("report: problems=%v unlisted=%v", r.Problems, r.Unlisted)
 	}
 }

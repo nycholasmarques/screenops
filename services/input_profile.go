@@ -28,15 +28,52 @@ type inputRun struct {
 	after  []switchedInput
 }
 
+// InputNote describes one input step of a profile apply for the
+// confirmation, as data the GUI words in the user's language.
+type InputNote struct {
+	// Monitor is the profile's label for the monitor; empty with Skip
+	// "inputs-off", which stands for every step.
+	Monitor string `json:"monitor,omitempty"`
+	// Input is the input's name (the user's, else the MCCS one); empty
+	// when neither is known.
+	Input string             `json:"input,omitempty"`
+	Value uint8              `json:"value"`
+	When  profiles.InputWhen `json:"when,omitempty"`
+	// Skip is why the step will not run ("" when it will).
+	Skip profiles.InputSkip `json:"skip,omitempty"`
+}
+
+// String is the English line for the CLI-style change list and the log.
+func (n InputNote) String() string {
+	if n.Skip == profiles.SkipInputsOff {
+		return "Inputs not switched: input switching is off in Settings."
+	}
+	name := n.Input
+	if name == "" {
+		name = "input"
+	}
+	name = fmt.Sprintf("%s (0x%02X)", name, n.Value)
+	switch {
+	case n.Skip != "":
+		return fmt.Sprintf("%s: input %s not switched — %s", n.Monitor, name, n.Skip.Text())
+	case n.When == profiles.InputBeforeApply:
+		return fmt.Sprintf("%s: input → %s, before Windows turns it off", n.Monitor, name)
+	case n.When == profiles.InputAfterApply:
+		return fmt.Sprintf("%s: input → %s, once Windows turns it on", n.Monitor, name)
+	default:
+		return fmt.Sprintf("%s: input → %s, after you confirm", n.Monitor, name)
+	}
+}
+
 // profileHooks turns the input steps of a profile apply into apply hooks.
 // Notes describe every step
 // for the confirmation, including the ones that will not run and why.
-func (s *InputService) profileHooks(steps []profiles.InputStep) (*recovery.Hooks, []string, error) {
+func (s *InputService) profileHooks(steps []profiles.InputStep) (*recovery.Hooks, []InputNote, error) {
 	if len(steps) == 0 {
 		return nil, nil, nil
 	}
 	if s == nil || s.enabled() != nil {
-		return nil, []string{"Inputs not switched: input switching is off in Settings."}, nil
+		return nil, []InputNote{{Skip: profiles.SkipInputsOff}}, nil
 	}
 	reg, err := s.store.LoadRegistry()
 	if err != nil {
@@ -44,7 +81,7 @@ func (s *InputService) profileHooks(steps []profiles.InputStep) (*recovery.Hooks
 	}
 	r := &inputRun{s: s, names: map[string]string{}}
 	var before, after, confirm []profiles.InputStep
-	var notes []string
+	var notes []InputNote
 	for _, st := range steps {
 		name := ddc.MCCSInputName(st.Value)
 		if k, ok := reg.Known(st.MonitorID); ok {
@@ -54,27 +91,25 @@ func (s *InputService) profileHooks(steps []profiles.InputStep) (*recovery.Hooks
 				}
 			}
 			if st.Skip == "" && k.InputsUnsupported {
-				st.Skip = "input switching is hidden for this monitor"
+				st.Skip = profiles.SkipHidden
 			}
 		}
+		note := InputNote{Monitor: st.Label, Input: name, Value: st.Value, When: st.When, Skip: st.Skip}
 		if name == "" {
 			name = "input"
 		}
-		name = fmt.Sprintf("%s (0x%02X)", name, st.Value)
-		r.names[nameKey(st.MonitorID, st.Value)] = name
+		r.names[nameKey(st.MonitorID, st.Value)] = fmt.Sprintf("%s (0x%02X)", name, st.Value)
 		switch {
 		case st.Skip != "":
-			notes = append(notes, fmt.Sprintf("%s: input %s not switched — %s", st.Label, name, st.Skip))
+			note.When = ""
 		case st.When == profiles.InputBeforeApply:
 			before = append(before, st)
-			notes = append(notes, fmt.Sprintf("%s: input → %s, before Windows turns it off", st.Label, name))
 		case st.When == profiles.InputAfterApply:
 			after = append(after, st)
-			notes = append(notes, fmt.Sprintf("%s: input → %s, once Windows turns it on", st.Label, name))
 		default:
 			confirm = append(confirm, st)
-			notes = append(notes, fmt.Sprintf("%s: input → %s, after you confirm", st.Label, name))
 		}
+		notes = append(notes, note)
 	}
 	h := &recovery.Hooks{}
 	if len(before) > 0 {

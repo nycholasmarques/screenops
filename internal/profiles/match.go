@@ -31,8 +31,11 @@ type Match struct {
 	// Candidates are the choices for an ambiguous match (and the single
 	// candidate of a probable one).
 	Candidates []display.Monitor
-	Reason     string
+	Why        MatchReason
 }
+
+// Reason is Why in English ("" for an exact match).
+func (m Match) Reason() string { return m.Why.String() }
 
 // Report is the compatibility report shown before applying.
 type Report struct {
@@ -40,7 +43,7 @@ type Report struct {
 	// Unlisted are present monitors the profile does not refer to.
 	Unlisted []display.Monitor
 	// Problems are modes the matched monitor does not list.
-	Problems []string
+	Problems []ModeProblem
 }
 
 func present(m display.Monitor) bool {
@@ -76,10 +79,10 @@ func MatchProfile(p Profile, snap display.Snapshot) Report {
 			switch {
 			case m.Ambiguous:
 				rep.Matches[i].Status = MatchAmbiguous
-				rep.Matches[i].Reason = "identical monitors cannot be told apart"
+				rep.Matches[i].Why = MatchReason{Kind: ReasonIdentical}
 			case d.Monitor.Strength == display.IdentityWeak && hasTwin(m, mons):
 				rep.Matches[i].Status = MatchAmbiguous
-				rep.Matches[i].Reason = "another monitor of the same model without a serial number is connected; the ID only tells the ports apart"
+				rep.Matches[i].Why = MatchReason{Kind: ReasonTwinNoSerial}
 			default:
 				rep.Matches[i].Status = MatchExact
 				rep.Matches[i].Monitor = &m
@@ -108,17 +111,17 @@ func MatchProfile(p Profile, snap display.Snapshot) Report {
 		switch {
 		case len(cands) == 0:
 			mt.Status = MatchMissing
-			mt.Reason = "not connected, turned off or on another input"
+			mt.Why = MatchReason{Kind: ReasonNotConnected}
 		case len(cands) == 1 && mt.Status != MatchAmbiguous:
 			mt.Status = MatchProbable
 			mt.Monitor = &cands[0]
 			mt.Candidates = cands
-			mt.Reason = probableReason(mt.Display.Monitor, cands[0])
+			mt.Why = probableReason(mt.Display.Monitor, cands[0])
 		default:
 			mt.Status = MatchAmbiguous
 			mt.Candidates = cands
-			if mt.Reason == "" {
-				mt.Reason = fmt.Sprintf("%d connected monitors of the same model could be this one", len(cands))
+			if mt.Why.Kind == "" {
+				mt.Why = MatchReason{Kind: ReasonCandidates, Count: len(cands)}
 			}
 		}
 	}
@@ -153,19 +156,20 @@ func hasTwin(m display.Monitor, mons []display.Monitor) bool {
 	return false
 }
 
-func probableReason(r MonitorRef, m display.Monitor) string {
-	why := "same model, different ID"
+func probableReason(r MonitorRef, m display.Monitor) MatchReason {
+	why := MatchReason{Kind: ReasonSameModel}
 	if r.Strength == display.IdentityWeak || m.Strength == display.IdentityWeak {
-		why = "same model without a serial number, probably on another port"
+		why.Kind = ReasonSameModelNoSerial
 	}
 	if r.NativeResolution != nil && m.NativeResolution != nil && *r.NativeResolution != *m.NativeResolution {
-		why += fmt.Sprintf("; native resolution differs (%dx%d saved, %dx%d now)", r.NativeResolution.Width, r.NativeResolution.Height, m.NativeResolution.Width, m.NativeResolution.Height)
+		saved, now := *r.NativeResolution, *m.NativeResolution
+		why.SavedNative, why.NowNative = &saved, &now
 	}
 	return why
 }
 
-func modeProblems(ms []Match) []string {
-	var out []string
+func modeProblems(ms []Match) []ModeProblem {
+	var out []ModeProblem
 	for _, mt := range ms {
 		d := mt.Display
 		if mt.Monitor == nil || !d.Enabled || d.Mode == nil {
@@ -173,11 +177,14 @@ func modeProblems(ms []Match) []string {
 		}
 		size := display.Size{Width: d.Mode.Width, Height: d.Mode.Height}
 		resOK, hzOK := display.SupportsMode(mt.Monitor.AvailableModes, size, d.Mode.Refresh.Hz())
+		p := ModeProblem{Monitor: displayLabel(d), MonitorID: d.Monitor.ID, Size: size}
 		switch {
 		case !resOK:
-			out = append(out, fmt.Sprintf("%s: %dx%d is not in the monitor's mode list", label(d), size.Width, size.Height))
+			out = append(out, p)
 		case !hzOK:
-			out = append(out, fmt.Sprintf("%s: %s is not available at %dx%d", label(d), d.Mode.Refresh, size.Width, size.Height))
+			hz := d.Mode.Refresh.Hz()
+			p.Hz = &hz
+			out = append(out, p)
 		}
 	}
 	return out

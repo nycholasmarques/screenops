@@ -21,7 +21,7 @@ import { ProfileInput } from "@/components/ProfileInput";
 import { HotkeyInput } from "@/components/HotkeyInput";
 import { ProfileSummary } from "@/components/ProfileSummary";
 import { ErrorDetails } from "@/components/ErrorDetails";
-import { describeError, type ErrorDetail } from "@/lib/errors";
+import { describeError, errorText, type ErrorDetail } from "@/lib/errors";
 import { fromSnapshot, moveTo, problems, toEdits, type EditMonitor } from "@/lib/editor";
 import { useSnapshot } from "@/hooks/useSnapshot";
 import { useNicknames } from "@/hooks/useNicknames";
@@ -222,7 +222,7 @@ function MonitorsStep({
           onClick={() =>
             DisplayService.Identify(nicknames)
               .then(() => setIdentifyError(undefined))
-              .catch((err: unknown) => setIdentifyError(describeError(err).what))
+              .catch((err: unknown) => setIdentifyError(errorText(describeError(err))))
           }
         >
           <NumberSymbolSquare20Regular aria-hidden />
@@ -483,10 +483,10 @@ export function NewProfile({
         setCatalog(c);
         setLoadError(undefined);
       })
-      .catch((err: unknown) => setLoadError(describeError(err).what));
+      .catch((err: unknown) => setLoadError(errorText(describeError(err))));
     TemplateService.NamedInputs()
       .then((m) => setInputs(Object.fromEntries(Object.entries(m ?? {}).map(([k, v]) => [k, v ?? []]))))
-      .catch((err: unknown) => setLoadError(describeError(err).what));
+      .catch((err: unknown) => setLoadError(errorText(describeError(err))));
   }, [ready, count]);
 
   const slots = template?.slots ?? [];
@@ -513,7 +513,7 @@ export function NewProfile({
     };
     ProfileService.SavedLayouts()
       .then((saved) => build(saved ?? [], []))
-      .catch((err: unknown) => build([], [tr("wizard.savedLayoutsError", { error: describeError(err).what })]));
+      .catch((err: unknown) => build([], [tr("wizard.savedLayoutsError", { error: errorText(describeError(err)) })]));
   };
   const next = () => {
     if (step === "monitors") {
@@ -544,7 +544,7 @@ export function NewProfile({
         const why = v.hotkeyErrors?.[draft.hotkey];
         if (why) warning = tr("wizard.hotkeyRefused", { hotkey: draft.hotkey, why });
       } catch (err: unknown) {
-        warning = tr("wizard.hotkeyFailed", { error: describeError(err).what });
+        warning = tr("wizard.hotkeyFailed", { error: errorText(describeError(err)) });
       }
     }
     onSaved(p, apply, warning);

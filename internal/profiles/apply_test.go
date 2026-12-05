@@ -50,7 +50,7 @@ func TestDesiredDetectsDifferenceAndPlans(t *testing.T) {
 		}
 	}
 	r := MatchProfile(p, s)
-	if diffs := Differences(p, r); len(diffs) != 1 {
+	if diffs := Differences(p, r); len(diffs) != 1 || diffs[0].Kind != DiffRefresh || *diffs[0].Hz != 60 || diffs[0].Monitor == "" {
 		t.Fatalf("want one difference (refresh), got %v", diffs)
 	}
 	d, _, err := Desired(p, r, false)
@@ -132,7 +132,7 @@ func TestUnlistedDisable(t *testing.T) {
 	}
 	p.Displays, p.UnlistedPolicy = only, UnlistedDisable
 	r := MatchProfile(p, s)
-	if diffs := Differences(p, r); len(diffs) != 1 {
+	if diffs := Differences(p, r); len(diffs) != 1 || diffs[0].Kind != DiffUnlistedActive {
 		t.Fatalf("active unlisted Beta must be a difference: %v", diffs)
 	}
 	d, _, err := Desired(p, r, false)

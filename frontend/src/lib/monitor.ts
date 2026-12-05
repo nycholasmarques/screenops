@@ -18,11 +18,20 @@ export function formatRefresh(m: Monitor): string | undefined {
 
 export function formatOrientation(m: Monitor): string | undefined {
   if (m.orientation == null) return undefined;
-  const o = Number(m.orientation);
+  return orientationText(Number(m.orientation));
+}
+
+/** A rotation in degrees, named ("Portrait · 90°"). */
+export function orientationText(o: number): string {
   const portrait = o === 90 || o === 270;
   const flipped = o === 180 || o === 270;
   const label = t(portrait ? (flipped ? "monitor.portraitFlipped" : "monitor.portrait") : flipped ? "monitor.landscapeFlipped" : "monitor.landscape");
   return `${label} · ${o}°`;
+}
+
+/** A resolution, as everywhere in the app ("2560 × 1440"). */
+export function sizeText(s: { width: number; height: number }): string {
+  return `${s.width} × ${s.height}`;
 }
 
 export function formatPosition(m: Monitor): string | undefined {

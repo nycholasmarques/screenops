@@ -64,7 +64,7 @@ func (t *tray) refresh() {
 		t.icon.SetTooltip("ScreenOps")
 		return
 	}
-	tooltip := "ScreenOps — no saved profile matches the layout"
+	tooltip := text(textTrayNoMatch)
 	for _, p := range list.Profiles {
 		if p.Current {
 			tooltip = "ScreenOps — " + p.Name

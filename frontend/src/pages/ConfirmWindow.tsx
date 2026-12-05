@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useSecondsLeft } from "@/components/ConfirmCountdown";
 import { ErrorDetails } from "@/components/ErrorDetails";
 import { describeError, type ErrorDetail } from "@/lib/errors";
+import { describeChanges } from "@/lib/describe";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useTheme } from "@/hooks/useTheme";
 import { rich, useT } from "@/i18n";
@@ -72,8 +73,8 @@ export function ConfirmWindow() {
             <div className="h-full bg-accent transition-[width] duration-200 ease-linear" style={{ width: `${pct}%` }} />
           </div>
           <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto text-[13px] text-text-muted">
-            {(pending?.changes ?? []).map((c) => (
-              <li key={c}>· {c}</li>
+            {describeChanges(pending?.items, pending?.inputs).map((c, i) => (
+              <li key={i}>· {c}</li>
             ))}
           </ul>
         </>

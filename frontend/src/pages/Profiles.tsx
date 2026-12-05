@@ -12,6 +12,7 @@ import { useTopologyChanged } from "@/hooks/useTopologyChanged";
 import { useDisplayChange, errorNotice } from "@/hooks/useDisplayChange";
 import { applyPlan, choicesComplete, takenElsewhere, type Assignments } from "@/lib/profiles";
 import { unlistedSummary } from "@/lib/wizard";
+import { describeReason } from "@/lib/describe";
 import { rich, t, useT } from "@/i18n";
 import { ProfileService, SettingsService, TemplateService } from "../../bindings/github.com/nycholasmarques/screenops/services";
 import type { DisplayView, ImportPreview, ProfileView, ProfilesView } from "../../bindings/github.com/nycholasmarques/screenops/services/models";
@@ -150,7 +151,7 @@ function ApplyChoices({ dialog, onCancel, onApply }: { dialog: ApplyDialog; onCa
             <legend className="font-semibold">
               {d.label}: {d.status === "probable" ? t("profiles.apply.same") : t("profiles.apply.which")}
             </legend>
-            <p className="mt-0.5 text-xs text-text-muted">{d.reason}</p>
+            <p className="mt-0.5 text-xs text-text-muted">{describeReason(d.why)}</p>
             <div className="mt-2 flex flex-col gap-1">
               {(d.candidates ?? []).map((c) => {
                 const taken = takenElsewhere(a, d.monitorId, c.id);

@@ -6,7 +6,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { useT } from "@/i18n";
 import { applyPlan } from "@/lib/profiles";
 import { fuzzyFilter } from "@/lib/fuzzy";
-import { describeError } from "@/lib/errors";
+import { describeError, errorText } from "@/lib/errors";
 import { cn } from "@/lib/utils";
 import { AppService, ChangeService, ProfileService, SettingsService } from "../../bindings/github.com/nycholasmarques/screenops/services";
 import type { ProfileView } from "../../bindings/github.com/nycholasmarques/screenops/services/models";
@@ -51,7 +51,7 @@ export function QuickSwitcher() {
       .catch(() => setInterrupted(false));
     ProfileService.ListProfiles()
       .then((v) => setProfiles(v.profiles ?? []))
-      .catch((err: unknown) => setError(describeError(err).what));
+      .catch((err: unknown) => setError(errorText(describeError(err))));
     SettingsService.GetSettings()
       .then((s) => setHotkeys(Object.fromEntries(Object.entries(s.profileHotkeys ?? {}).filter((e): e is [string, string] => !!e[1]))))
       .catch(() => setHotkeys({}));

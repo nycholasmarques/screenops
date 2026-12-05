@@ -17,6 +17,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { LayoutPreview } from "@/components/LayoutPreview";
 import { applyPlan, statusLabel } from "@/lib/profiles";
 import { unlistedSummary } from "@/lib/wizard";
+import { describeDifference, describeProblem, describeReason, modeText } from "@/lib/describe";
 import { useT } from "@/i18n";
 import type { DisplayView, ProfileView } from "../../bindings/github.com/nycholasmarques/screenops/services/models";
 
@@ -41,7 +42,7 @@ const statusTone = (d: DisplayView) => (d.status === "exact" ? "text-text-muted"
 function DisplayRow({ d }: { d: DisplayView }) {
   const t = useT();
   const details = d.enabled
-    ? [d.mode, d.orientation !== undefined && d.orientation !== null ? `${d.orientation}°` : undefined, d.position ? t("profileCard.at", { position: d.position }) : undefined].filter(Boolean).join(" · ")
+    ? [modeText(d.resolution, d.refreshHz), d.orientation !== undefined && d.orientation !== null ? `${d.orientation}°` : undefined, d.position ? t("profileCard.at", { position: d.position }) : undefined].filter(Boolean).join(" · ")
     : t("profileCard.offInWindows");
   const input =
     d.inputSource !== undefined && d.inputSource !== null
@@ -56,7 +57,7 @@ function DisplayRow({ d }: { d: DisplayView }) {
         </p>
         <p className="truncate text-xs text-text-muted">{input ? `${details} · ${input}` : details}</p>
       </div>
-      <span className={`shrink-0 text-xs ${statusTone(d)}`} title={d.reason}>
+      <span className={`shrink-0 text-xs ${statusTone(d)}`} title={describeReason(d.why)}>
         {statusLabel(d)}
       </span>
     </li>
@@ -112,14 +113,14 @@ export function ProfileCard({ profile: p, disabled, blockedReason, onApply, onRe
         ))}
       </ul>
 
-      {(p.problems ?? []).map((pr) => (
-        <p key={pr} className="text-xs text-warning">
-          {pr}
+      {(p.problems ?? []).map((pr, i) => (
+        <p key={i} className="text-xs text-warning">
+          {describeProblem(pr)}
         </p>
       ))}
       {!p.current && (p.differences?.length ?? 0) > 0 && !p.readOnly && (
         <p className="text-xs text-text-muted">
-          {t("profileCard.differences", { count: p.differences!.length, first: p.differences![0]! })}
+          {t("profileCard.differences", { count: p.differences!.length, first: describeDifference(p.differences![0]!) })}
           {p.differences!.length > 1 ? "…" : ""}
         </p>
       )}

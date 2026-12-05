@@ -73,7 +73,7 @@ func (s *switcher) create(theme application.Theme, dark bool) {
 	size := switcherSize[modeCenter]
 	s.win = s.app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Name:             "switcher",
-		Title:            "ScreenOps — switch profile",
+		Title:            text(textSwitcherTitle),
 		Width:            size[0],
 		Height:           size[1],
 		Hidden:           true,
@@ -238,4 +238,11 @@ func wailsAccelerator(hotkey string) string {
 		}
 	}
 	return strings.Join(parts, "+")
+}
+
+// retitle renames the window after a language change (taskbar, Alt+Tab).
+func (s *switcher) retitle() {
+	if s.win != nil {
+		s.win.SetTitle(text(textSwitcherTitle))
+	}
 }

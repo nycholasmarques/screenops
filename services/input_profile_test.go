@@ -154,6 +154,17 @@ func TestProfileInputsOrderAndRollback(t *testing.T) {
 	if !strings.Contains(joined, "before Windows turns it off") || !strings.Contains(joined, "after you confirm") {
 		t.Fatalf("changes do not explain the inputs:\n%s", joined)
 	}
+	if len(pc.Inputs) != 2 || pc.Inputs[0].Value == 0 || pc.Inputs[0].Monitor == "" || len(pc.Items) == 0 ||
+		len(pc.Changes) != len(pc.Items)+len(pc.Inputs) {
+		t.Fatalf("structured notes: %+v", pc)
+	}
+	whens := map[profiles.InputWhen]bool{}
+	for _, n := range pc.Inputs {
+		whens[n.When] = n.Skip == ""
+	}
+	if !whens[profiles.InputBeforeApply] || !whens[profiles.InputAfterConfirm] {
+		t.Fatalf("input notes: %+v", pc.Inputs)
+	}
 	// Before the confirmation only the Alpha switched (it had to, before
 	// going off); the Beta waits.
 	if !slices.Equal(r.wall.log, []string{alpha + "=11"}) {
@@ -191,6 +202,9 @@ func TestProfileInputsOffInSettings(t *testing.T) {
 	}
 	if !strings.Contains(strings.Join(pc.Changes, "\n"), "input switching is off in Settings") {
 		t.Fatalf("%v", pc.Changes)
+	}
+	if len(pc.Inputs) != 1 || pc.Inputs[0].Skip != profiles.SkipInputsOff {
+		t.Fatalf("inputs: %+v", pc.Inputs)
 	}
 	if _, err := r.changes.ConfirmChange(); err != nil {
 		t.Fatal(err)

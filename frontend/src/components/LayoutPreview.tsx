@@ -4,6 +4,7 @@ import { Star12Filled } from "@fluentui/react-icons";
 import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { fitToViewport } from "@/lib/geometry";
+import { modeText } from "@/lib/describe";
 import type { DisplayView } from "../../bindings/github.com/nycholasmarques/screenops/services/models";
 
 /**
@@ -55,7 +56,7 @@ export function LayoutPreview({ displays, className }: { displays: DisplayView[]
                 missing ? "border-dashed border-warning/70 bg-warning/5" : "border-border-strong bg-surface-strong",
               )}
               style={{ left: tile.left, top: tile.top, width: tile.width, height: tile.height }}
-              title={`${d.label}${d.mode ? ` · ${d.mode}` : ""}${missing ? ` · ${t("preview.notConnected")}` : ""}`}
+              title={`${d.label}${modeText(d.resolution, d.refreshHz) ? ` · ${modeText(d.resolution, d.refreshHz)}` : ""}${missing ? ` · ${t("preview.notConnected")}` : ""}`}
             >
               <span className="flex items-center gap-0.5 font-display text-sm leading-none font-semibold">
                 {number}
