@@ -150,6 +150,10 @@ func TestSaveUser(t *testing.T) {
 	if _, err := SaveUser(dir, tp); !errors.Is(err, ErrNameTaken) {
 		t.Fatalf("built-in name: %v", err)
 	}
+	tp.Name = "Híbrido" // a built-in's Portuguese name
+	if _, err := SaveUser(dir, tp); !errors.Is(err, ErrNameTaken) {
+		t.Fatalf("translated built-in name: %v", err)
+	}
 	tp.Name = "Mesa-noite"
 	p2, err := SaveUser(dir, tp)
 	if err != nil || filepath.Base(p2) != "mesa-noite-2.json" {
@@ -165,5 +169,80 @@ func TestSaveUser(t *testing.T) {
 	}
 	if IDFor("çã") != "template" || IDFor("  Work  PC ") != "work-pc" {
 		t.Fatal(IDFor("çã"), IDFor("  Work  PC "))
+	}
+}
+
+func TestBuiltinTranslations(t *testing.T) {
+	b, err := Builtin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := map[string]string{}
+	for _, e := range b {
+		if _, ok := e.Translations["pt-BR"]; !ok {
+			t.Fatalf("%s has no pt-BR text", e.ID)
+		}
+		pt := e.Localized("pt-BR")
+		if pt.Translations != nil || pt.Name == "" || pt.Description == e.Description {
+			t.Fatalf("%s localized: %+v", e.ID, pt)
+		}
+		for i, s := range pt.Slots {
+			if s.Label == e.Slots[i].Label || s.Role != e.Slots[i].Role {
+				t.Fatalf("%s slot %s: %+v", e.ID, s.Role, s)
+			}
+			if e.Slots[i].Device == "Work computer" && s.Device != "Computador do trabalho" {
+				t.Fatalf("%s device: %q", e.ID, s.Device)
+			}
+			if e.Slots[i].ShowsThisPC() != s.ShowsThisPC() {
+				t.Fatalf("%s: this-pc must not be translated", e.ID)
+			}
+		}
+		names[e.ID] = pt.Name
+		// The English text and the original are untouched.
+		if en := e.Localized("en"); en.Name != e.Name || en.Translations != nil || e.Slots[0].Label == pt.Slots[0].Label {
+			t.Fatalf("%s en: %+v", e.ID, en)
+		}
+	}
+	if names["work-3"] != "Trabalho" || names["hybrid-3"] != "Híbrido" || names["desktop-2"] != "Desktop" || names["console-3"] != "Console" {
+		t.Fatalf("names: %v", names)
+	}
+}
+
+func TestTranslationValidation(t *testing.T) {
+	base, err := Parse([]byte(good))
+	if err != nil {
+		t.Fatal(err)
+	}
+	labels := map[string]string{}
+	for _, s := range base.Slots {
+		labels[s.Role] = "Monitor " + s.Role
+	}
+	for name, tr := range map[string]Translation{
+		"missing label":  {Name: "Jogos", Labels: map[string]string{}},
+		"empty name":     {Name: " ", Labels: labels},
+		"unknown device": {Name: "Jogos", Labels: labels, Devices: map[string]string{"Toaster": "Torradeira"}},
+		"this-pc device": {Name: "Jogos", Labels: labels, Devices: map[string]string{DeviceThisPC: "este PC"}},
+	} {
+		tp := base
+		tp.Translations = map[string]Translation{"pt-BR": tr}
+		if err := tp.Validate(); !errors.Is(err, ErrInvalid) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	ok := base
+	ok.Translations = map[string]Translation{"pt-BR": {Name: "Jogos", Labels: labels}}
+	if err := ok.Validate(); err != nil {
+		t.Fatal(err)
+	}
+
+	// A user file with translations is not used (1.0 could not read it).
+	dir := t.TempDir()
+	withTr := strings.Replace(good, `"slots"`, `"translations": {"pt-BR": {"name": "Jogos", "labels": {"main": "Principal"}}}, "slots"`, 1)
+	if err := os.WriteFile(filepath.Join(dir, "x.json"), []byte(withTr), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	c, err := Load(dir)
+	if err != nil || len(c.Problems) != 1 || c.Problems[0].Reason != "translations are only for built-in templates" || len(c.Templates) != 7 {
+		t.Fatalf("%+v %v", c.Problems, err)
 	}
 }

@@ -26,5 +26,19 @@
       "enabled": true,
       "device": "this-pc"
     }
-  ]
+  ],
+  "translations": {
+    "pt-BR": {
+      "name": "Trabalho",
+      "description": "Um monitor mostra o computador do trabalho e fica desligado no Windows; os outros dois continuam neste PC.",
+      "labels": {
+        "main": "Monitor principal",
+        "second": "Segundo monitor",
+        "third": "Terceiro monitor"
+      },
+      "devices": {
+        "Work computer": "Computador do trabalho"
+      }
+    }
+  }
 }

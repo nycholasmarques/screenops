@@ -69,6 +69,42 @@ type Template struct {
 	Icon           string `json:"icon,omitempty"` // desktop | work | console | hybrid | "" (generic)
 	UnlistedPolicy string `json:"unlistedPolicy"`
 	Slots          []Slot `json:"slots"`
+	// Translations hold the text in other UI languages (key: "pt-BR").
+	// Only built-in templates have them: a user file with translations is
+	// refused, so files written by this version stay readable by 1.0.
+	Translations map[string]Translation `json:"translations,omitempty"`
+}
+
+// Translation is a template's text in another language.
+type Translation struct {
+	Name        string `json:"name"`
+	Description string `json:"description,omitempty"`
+	// Labels maps every role to its label.
+	Labels map[string]string `json:"labels"`
+	// Devices maps the English device names the slots use to the
+	// translated ones.
+	Devices map[string]string `json:"devices,omitempty"`
+}
+
+// Localized returns t with its text in lang when it has a translation,
+// else t unchanged. The result has no Translations.
+func (t Template) Localized(lang string) Template {
+	tr, ok := t.Translations[lang]
+	out := t
+	out.Translations = nil
+	if !ok {
+		return out
+	}
+	out.Name, out.Description = tr.Name, tr.Description
+	out.Slots = slices.Clone(t.Slots)
+	for i := range out.Slots {
+		s := &out.Slots[i]
+		s.Label = tr.Labels[s.Role]
+		if d, ok := tr.Devices[s.Device]; ok {
+			s.Device = d
+		}
+	}
+	return out
 }
 
 // Monitors is the number of monitors the template describes.
@@ -149,8 +185,41 @@ func (t Template) Validate() error {
 	if enabled == 0 {
 		return invalid("no monitor is on")
 	}
+	for lang, tr := range t.Translations {
+		if err := tr.validate(lang, t.Slots); err != nil {
+			return err
+		}
+	}
 	if primaries != 1 {
 		return invalid("exactly one monitor must be primary (found %d)", primaries)
+	}
+	return nil
+}
+
+func (tr Translation) validate(lang string, slots []Slot) error {
+	if err := text(lang+" name", tr.Name, MaxNameLen, true); err != nil {
+		return err
+	}
+	if err := text(lang+" description", tr.Description, MaxDescription, false); err != nil {
+		return err
+	}
+	if len(tr.Labels) != len(slots) {
+		return invalid("%s labels must name every role exactly once", lang)
+	}
+	devices := map[string]bool{}
+	for _, s := range slots {
+		if err := text(lang+" label of "+s.Role, tr.Labels[s.Role], MaxNameLen, true); err != nil {
+			return err
+		}
+		devices[s.Device] = true
+	}
+	for from, to := range tr.Devices {
+		if !devices[from] || from == DeviceThisPC {
+			return invalid("%s device %q is not a device of this template", lang, from)
+		}
+		if err := text(lang+" device "+from, to, MaxNameLen, true); err != nil {
+			return err
+		}
 	}
 	return nil
 }
@@ -290,6 +359,8 @@ func Load(dir string) (Catalog, error) {
 		switch {
 		case err != nil:
 			c.Problems = append(c.Problems, Problem{Path: p, Reason: err.Error()})
+		case len(t.Translations) > 0:
+			c.Problems = append(c.Problems, Problem{Path: p, Reason: "translations are only for built-in templates"})
 		case ids[t.ID]:
 			c.Problems = append(c.Problems, Problem{Path: p, Reason: fmt.Sprintf("id %q is already used by another template", t.ID)})
 		default:
@@ -376,12 +447,20 @@ func SaveUser(dir string, t Template) (string, error) {
 		return "", err
 	}
 	ids := map[string]bool{}
+	same := func(name string) bool { return strings.EqualFold(strings.TrimSpace(name), strings.TrimSpace(t.Name)) }
 	for _, e := range c.Templates {
-		if strings.EqualFold(strings.TrimSpace(e.Name), strings.TrimSpace(t.Name)) {
+		if same(e.Name) {
 			return "", fmt.Errorf("%w: %q", ErrNameTaken, e.Name)
+		}
+		// A built-in's translated name is taken too: the wizard shows it.
+		for _, tr := range e.Translations {
+			if same(tr.Name) {
+				return "", fmt.Errorf("%w: %q", ErrNameTaken, tr.Name)
+			}
 		}
 		ids[e.ID] = true
 	}
+	t.Translations = nil
 	// Files that could not be read still own their file name.
 	taken := func(id string) bool {
 		if ids[id] {

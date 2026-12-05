@@ -78,7 +78,7 @@ Files: `%APPDATA%\ScreenOps\profiles\<id>.json` (one per profile, previous versi
 screenops-cli template list [--json]
 ```
 
-Lists the profile templates: the built-in ones (Desktop, Work, Console, Hybrid for 3 monitors; Desktop, Work, Console for 2) and yours, from `%APPDATA%\ScreenOps\templates\*.json`. A template describes roles ("Main monitor", "Second monitor"…), whether each is on in Windows, which one is primary, and what each monitor shows (this PC, or another device that you name). It holds no monitor identity, mode or position, so it can be shared. Files that cannot be used are listed after the table with the reason (`not used: <file> — <reason>`). Creating a profile from a template is done in the app.
+Lists the profile templates: the built-in ones (Desktop, Work, Console, Hybrid for 3 monitors; Desktop, Work, Console for 2) and yours, from `%APPDATA%\ScreenOps\templates\*.json`. A template describes roles ("Main monitor", "Second monitor"…), whether each is on in Windows, which one is primary, and what each monitor shows (this PC, or another device that you name). It holds no monitor identity, mode or position, so it can be shared. Files that cannot be used are listed after the table with the reason (`not used: <file> — <reason>`). The built-in templates also carry a `translations` object with their text in Portuguese (Brazil), which the app shows when that is its language; the CLI shows the English text. Your own templates cannot have `translations` (a file with it is not used, so that ScreenOps 1.0 can still read every template you write). Creating a profile from a template is done in the app.
 
 Template file (`"kind": "screenops-template"`, `"schemaVersion": 1`, at most 64 KiB; unknown fields are refused):
 

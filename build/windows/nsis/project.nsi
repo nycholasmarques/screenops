@@ -33,6 +33,11 @@ Unicode true
 ####
 ## Include the wails tools
 ####
+# The Wails texts in the installer's language (LangStrings in lang.nsh; wails_tools.nsh defines only what is
+# not defined yet).
+!define WAILS_WIN10_REQUIRED "$(WailsWin10Required)"
+!define WAILS_ARCHITECTURE_NOT_SUPPORTED "$(WailsArchitectureNotSupported)"
+!define WAILS_INSTALL_WEBVIEW_DETAILPRINT "$(WailsInstallWebView)"
 !include "wails_tools.nsh"
 !include "LogicLib.nsh"
 
@@ -52,7 +57,7 @@ Unicode true
 # display change), then waits for its files to be free.
 !macro screenops.closeApp
     ${If} ${FileExists} "$INSTDIR\${PRODUCT_EXECUTABLE}"
-        DetailPrint "Closing ScreenOps if it is running"
+        DetailPrint "$(ClosingApp)"
         ExecWait '"$INSTDIR\${PRODUCT_EXECUTABLE}" --quit'
         Sleep 1500
     ${EndIf}
@@ -88,7 +93,11 @@ ManifestDPIAware true
 
 !insertmacro MUI_UNPAGE_INSTFILES # Uninstalling page
 
-!insertmacro MUI_LANGUAGE "English" # Set the Language of the installer
+# English first (the default). NSIS picks the language from the Windows display language, for the installer
+# and the uninstaller, so Windows in Portuguese gets Portuguese (Brazil).
+!insertmacro MUI_LANGUAGE "English"
+!insertmacro MUI_LANGUAGE "PortugueseBR"
+!include /CHARSET=UTF8 "lang.nsh"
 
 ## The following two statements can be used to sign the installer and the uninstaller. The path to the binaries are provided in %1
 #!uninstfinalize 'signtool --file "%1"'
@@ -150,7 +159,7 @@ Section "uninstall"
     # Profiles and settings are kept unless the user says otherwise; a silent
     # uninstall keeps them.
     MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 \
-        "Also delete your ScreenOps profiles, settings and logs?$\r$\n$\r$\n${DATA_DIR}$\r$\n${LOGS_DIR}$\r$\n$\r$\nChoose No to keep them for a later install." \
+        "$(DeleteData)" \
         /SD IDNO IDNO keepData
         RMDir /r "${DATA_DIR}"
         RMDir /r "${LOGS_DIR}"

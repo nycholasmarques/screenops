@@ -26,5 +26,20 @@
       "primary": true,
       "device": "this-pc"
     }
-  ]
+  ],
+  "translations": {
+    "pt-BR": {
+      "name": "Híbrido",
+      "description": "Um monitor neste PC, um no computador do trabalho e um no console.",
+      "labels": {
+        "main": "Monitor principal",
+        "second": "Segundo monitor",
+        "third": "Terceiro monitor"
+      },
+      "devices": {
+        "Console": "Console",
+        "Work computer": "Computador do trabalho"
+      }
+    }
+  }
 }

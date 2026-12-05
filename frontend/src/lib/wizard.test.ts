@@ -58,6 +58,10 @@ describe("new-profile wizard", () => {
     const a = { main: "alpha", second: "gamma", third: "beta" };
     const d = defaultDevices(hybrid.slots!, a, { alpha: [{ value: 0x11, name: "Game" }], gamma: [{ value: 0x12, name: "Work" }] });
     expect(d).toEqual({ main: null, second: 0x12 });
+    // Translated device: the input named in English still matches, and so does one named in Portuguese.
+    const pt = hybrid.slots!.map((s) => (s.device === "Work computer" ? { ...s, device: "Computador do trabalho", deviceOriginal: "Work computer" } : s));
+    expect(defaultDevices(pt, a, { gamma: [{ value: 0x12, name: "Work" }] })).toEqual({ main: null, second: 0x12 });
+    expect(defaultDevices(pt, a, { gamma: [{ value: 0x13, name: "Trabalho" }] })).toEqual({ main: null, second: 0x13 });
   });
 
   it("describes each monitor of a profile in one sentence", () => {

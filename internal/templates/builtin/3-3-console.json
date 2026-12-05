@@ -26,5 +26,19 @@
       "enabled": true,
       "device": "this-pc"
     }
-  ]
+  ],
+  "translations": {
+    "pt-BR": {
+      "name": "Console",
+      "description": "O monitor principal mostra o console e fica desligado no Windows; os outros dois continuam neste PC.",
+      "labels": {
+        "main": "Monitor principal",
+        "second": "Segundo monitor",
+        "third": "Terceiro monitor"
+      },
+      "devices": {
+        "Console": "Console"
+      }
+    }
+  }
 }

@@ -138,3 +138,41 @@ func TestSaveFromProfileHasNoIdentity(t *testing.T) {
 		t.Fatal("same name must be refused")
 	}
 }
+
+func TestTemplatesInPortuguese(t *testing.T) {
+	ctx := context.Background()
+	prefs, _, _ := newTestSettings(t)
+	if _, err := prefs.SetLanguage("pt-BR"); err != nil {
+		t.Fatal(err)
+	}
+	ps := newTestProfiles(t)
+	s := NewTemplateService(t.TempDir(), ps.store, prefs, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	c, err := s.Catalog(3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var work TemplateView
+	for _, x := range c.Templates {
+		if x.ID == "work-3" {
+			work = x
+		}
+	}
+	if work.Name != "Trabalho" || work.Slots[0].Label != "Monitor principal" ||
+		work.Slots[1].Device != "Computador do trabalho" || work.Slots[1].DeviceOriginal != "Work computer" || work.Slots[0].DeviceOriginal != "" {
+		t.Fatalf("%+v", work)
+	}
+
+	// "Save as template" writes the text as the user sees it.
+	desk, err := ps.CreateFromCurrent(ctx, "Mesa", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved, err := s.SaveFromProfile(desk.ID, "Minha mesa", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(saved.Path)
+	if err != nil || !strings.Contains(string(data), `"Monitor principal"`) || strings.Contains(string(data), "translations") {
+		t.Fatalf("%s %v", data, err)
+	}
+}

@@ -117,16 +117,17 @@ export type Devices = Record<string, number | null>;
 /**
  * Pre-selects the named input whose name looks like the device (an input
  * named after the console model is not matched to "Console" — only a name that contains the device word, or
- * the device word that contains the name). Otherwise the user switches it.
+ * the device word that contains the name). A translated device also matches its English name, so an input
+ * named "Work" fits "Computador do trabalho". Otherwise the user switches it.
  */
 export function defaultDevices(slots: TemplateSlotView[], a: Assignment, inputs: Record<string, InputOption[]>): Devices {
   const out: Devices = {};
   for (const s of deviceSlots(slots)) {
     const opts = inputs[a[s.role] ?? ""] ?? [];
-    const dev = s.device.toLowerCase();
+    const devs = [s.device, s.deviceOriginal].filter((d): d is string => !!d).map((d) => d.toLowerCase());
     const hit = opts.find((o) => {
       const n = o.name.toLowerCase();
-      return n.includes(dev) || dev.includes(n);
+      return devs.some((dev) => n.includes(dev) || dev.includes(n));
     });
     out[s.role] = hit ? hit.value : null;
   }

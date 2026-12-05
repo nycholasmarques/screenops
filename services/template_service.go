@@ -33,7 +33,10 @@ type TemplateSlotView struct {
 	Primary bool   `json:"primary"`
 	// Device is what the monitor shows; ThisPC is true for this PC.
 	Device string `json:"device"`
-	ThisPC bool   `json:"thisPC"`
+	// DeviceOriginal is the template's own (English) device name when
+	// Device is a translation, so a named input matches either.
+	DeviceOriginal string `json:"deviceOriginal,omitempty"`
+	ThisPC         bool   `json:"thisPC"`
 }
 
 // TemplateView is a template of the catalog.
@@ -60,17 +63,33 @@ type TemplateCatalogView struct {
 	Folder    string            `json:"folder"` // where the user's templates go
 }
 
-// Catalog lists the templates, those for monitors monitors first.
+// language is the UI language (en | pt-BR); English without settings.
+func (s *TemplateService) language() string {
+	if s.prefs == nil {
+		return "en"
+	}
+	return s.prefs.Language().Effective
+}
+
+// Catalog lists the templates, those for monitors monitors first, with the
+// built-in ones in the UI language (a profile created from one is named in
+// that language).
 func (s *TemplateService) Catalog(monitors int) (TemplateCatalogView, error) {
 	c, err := templates.Load(s.dir)
 	if err != nil {
 		return TemplateCatalogView{}, err
 	}
+	lang := s.language()
 	out := TemplateCatalogView{Templates: []TemplateView{}, Problems: []TemplateProblem{}, Folder: s.dir}
 	for _, e := range templates.SortFor(c.Templates, monitors) {
-		v := TemplateView{ID: e.ID, Name: e.Name, Description: e.Description, Icon: e.Icon, Source: string(e.Source), UnlistedPolicy: e.UnlistedPolicy}
-		for _, sl := range e.Slots {
-			v.Slots = append(v.Slots, TemplateSlotView{Role: sl.Role, Label: sl.Label, Enabled: sl.Enabled, Primary: sl.Primary, Device: sl.Device, ThisPC: sl.ShowsThisPC()})
+		l := e.Localized(lang)
+		v := TemplateView{ID: l.ID, Name: l.Name, Description: l.Description, Icon: l.Icon, Source: string(e.Source), UnlistedPolicy: l.UnlistedPolicy}
+		for i, sl := range l.Slots {
+			sv := TemplateSlotView{Role: sl.Role, Label: sl.Label, Enabled: sl.Enabled, Primary: sl.Primary, Device: sl.Device, ThisPC: sl.ShowsThisPC()}
+			if orig := e.Slots[i].Device; orig != sl.Device {
+				sv.DeviceOriginal = orig
+			}
+			v.Slots = append(v.Slots, sv)
 		}
 		out.Templates = append(out.Templates, v)
 	}
@@ -127,7 +146,7 @@ func (s *TemplateService) SaveFromProfile(profileID, name, description string) (
 	if err != nil {
 		return SavedTemplate{}, err
 	}
-	t := templateFromProfile(e.Profile, func(monitorID string, v uint8) string {
+	t := templateFromProfile(e.Profile, s.language(), func(monitorID string, v uint8) string {
 		if k, ok := reg.Known(monitorID); ok {
 			for _, in := range k.Inputs {
 				if in.Value == v {
@@ -146,13 +165,29 @@ func (s *TemplateService) SaveFromProfile(profileID, name, description string) (
 	return SavedTemplate{Name: name, Path: path}, nil
 }
 
-var roleNames = []struct{ role, label string }{{"main", "Main monitor"}, {"second", "Second monitor"}, {"third", "Third monitor"}, {"fourth", "Fourth monitor"}}
+var roleNames = []string{"main", "second", "third", "fourth"}
+
+// slotTexts are the labels "Save as template" writes, in the UI language:
+// the file keeps the text as the user saw it (user templates have no
+// translations).
+var slotTexts = map[string]struct {
+	labels      []string
+	numbered    string // label of the fifth monitor on
+	otherDevice string
+}{
+	"en":    {[]string{"Main monitor", "Second monitor", "Third monitor", "Fourth monitor"}, "Monitor %d", "Other device"},
+	"pt-BR": {[]string{"Monitor principal", "Segundo monitor", "Terceiro monitor", "Quarto monitor"}, "Monitor %d", "Outro dispositivo"},
+}
 
 // templateFromProfile keeps only the role of each display: the primary
 // becomes "main" (the wizard binds it to the current primary first), the
 // others follow in profile order. A display that is off and switches to an
 // input shows the device that input is named after.
-func templateFromProfile(p profiles.Profile, inputName func(monitorID string, v uint8) string) templates.Template {
+func templateFromProfile(p profiles.Profile, lang string, inputName func(monitorID string, v uint8) string) templates.Template {
+	texts, ok := slotTexts[lang]
+	if !ok {
+		texts = slotTexts["en"]
+	}
 	t := templates.Template{UnlistedPolicy: string(p.UnlistedPolicy)}
 	if t.UnlistedPolicy == "" {
 		t.UnlistedPolicy = templates.UnlistedPreserve
@@ -166,13 +201,13 @@ func templateFromProfile(p profiles.Profile, inputName func(monitorID string, v 
 		}
 	}
 	for i, d := range ds {
-		role, label := fmt.Sprintf("monitor-%d", i+1), fmt.Sprintf("Monitor %d", i+1)
+		role, label := fmt.Sprintf("monitor-%d", i+1), fmt.Sprintf(texts.numbered, i+1)
 		if i < len(roleNames) {
-			role, label = roleNames[i].role, roleNames[i].label
+			role, label = roleNames[i], texts.labels[i]
 		}
 		sl := templates.Slot{Role: role, Label: label, Enabled: d.Enabled, Primary: d.Enabled && d.Primary, Device: templates.DeviceThisPC}
 		if !d.Enabled && d.InputSource != nil {
-			sl.Device = "Other device"
+			sl.Device = texts.otherDevice
 			if n := inputName(d.Monitor.ID, *d.InputSource); n != "" {
 				sl.Device = truncateRunes(n, templates.MaxNameLen)
 			}

@@ -20,5 +20,15 @@
       "enabled": true,
       "device": "this-pc"
     }
-  ]
+  ],
+  "translations": {
+    "pt-BR": {
+      "name": "Desktop",
+      "description": "Os dois monitores neste PC.",
+      "labels": {
+        "main": "Monitor principal",
+        "second": "Segundo monitor"
+      }
+    }
+  }
 }

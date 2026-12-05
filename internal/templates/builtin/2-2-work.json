@@ -20,5 +20,18 @@
       "enabled": false,
       "device": "Work computer"
     }
-  ]
+  ],
+  "translations": {
+    "pt-BR": {
+      "name": "Trabalho",
+      "description": "O segundo monitor mostra o computador do trabalho e fica desligado no Windows.",
+      "labels": {
+        "main": "Monitor principal",
+        "second": "Segundo monitor"
+      },
+      "devices": {
+        "Work computer": "Computador do trabalho"
+      }
+    }
+  }
 }
