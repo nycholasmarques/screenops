@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Events } from "@wailsio/runtime";
 import { Checkmark16Regular, Desktop20Regular, DesktopMac20Regular, Power20Regular, Search20Regular, Warning16Regular, Window20Regular } from "@fluentui/react-icons";
+import { useLanguage } from "@/hooks/useLanguage";
 import { useTheme } from "@/hooks/useTheme";
 import { applyPlan } from "@/lib/profiles";
 import { fuzzyFilter } from "@/lib/fuzzy";
@@ -24,6 +25,7 @@ type Mode = "center" | "tray";
  */
 export function QuickSwitcher() {
   useTheme();
+  useLanguage();
   const [profiles, setProfiles] = useState<ProfileView[]>();
   const [hotkeys, setHotkeys] = useState<Record<string, string>>({});
   const [error, setError] = useState<string>();

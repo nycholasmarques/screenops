@@ -1,3 +1,4 @@
+import { useLanguage } from "@/hooks/useLanguage";
 import { useTheme } from "@/hooks/useTheme";
 
 /**
@@ -6,6 +7,7 @@ import { useTheme } from "@/hooks/useTheme";
  */
 export function IdentifyOverlay({ number, name }: { number: string; name: string }) {
   useTheme();
+  useLanguage();
   return (
     <div className="flex h-full items-center justify-center p-3">
       <div

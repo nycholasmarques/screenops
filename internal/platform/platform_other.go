@@ -30,6 +30,9 @@ func NewProvider(*slog.Logger) Provider { return unsupported{} }
 // AccentColor is not available on this platform.
 func AccentColor() (string, error) { return "", ErrUnsupported }
 
+// DisplayLanguage is not available on this platform.
+func DisplayLanguage() (string, error) { return "", ErrUnsupported }
+
 // AcquireApplyLock is not available on this platform.
 func AcquireApplyLock(string) (func() error, error) { return nil, ErrUnsupported }
 

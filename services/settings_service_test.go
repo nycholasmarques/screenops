@@ -126,3 +126,37 @@ func TestWelcomeSeen(t *testing.T) {
 		t.Fatalf("file replaced: %s", data)
 	}
 }
+
+func TestLanguageResolvesSystemAndEmits(t *testing.T) {
+	s, _, events := newTestSettings(t)
+	if got := s.Language(); got != (LanguageState{Setting: "system", Effective: "en", System: "en"}) {
+		t.Fatalf("without a display-language reader: %+v", got)
+	}
+	ConnectDisplayLanguage(s, func() (string, error) { return "pt-BR", nil })
+	if got := s.Language(); got.Effective != "pt-BR" {
+		t.Fatalf("Windows in Portuguese: %+v", got)
+	}
+	ConnectDisplayLanguage(s, func() (string, error) { return "", os.ErrNotExist })
+	if got := s.Language(); got.Effective != "en" {
+		t.Fatalf("a read failure resolves to English: %+v", got)
+	}
+	ConnectDisplayLanguage(s, func() (string, error) { return "pt-BR", nil })
+	if _, err := s.SetLanguage("en"); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Language(); got != (LanguageState{Setting: "en", Effective: "en", System: "pt-BR"}) {
+		t.Fatalf("explicit English: %+v", got)
+	}
+	if n := len(*events); n != 2 || (*events)[1] != EventLanguageChanged {
+		t.Fatalf("events %v", *events)
+	}
+	if _, err := s.SetLanguage("fr"); err == nil {
+		t.Fatal("unknown language must be refused")
+	}
+	s.SetConfirmTimeout(20) // no language change, no language event
+	for _, e := range (*events)[2:] {
+		if e == EventLanguageChanged {
+			t.Fatalf("events %v", *events)
+		}
+	}
+}

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Settings → *Language*: Automatic (follows the Windows display language), English or Português (Brasil). The choice applies at once in every window and is saved as `language` in `settings.json`; a file without it reads as Automatic, and 1.0 still reads a file that has it. The translation of the screens is in progress.
+
 ## [1.0.0] - 2026-12-04
 
 First public release.

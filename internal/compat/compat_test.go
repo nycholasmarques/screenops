@@ -163,6 +163,9 @@ func checkSettings(t *testing.T, dir string, hotkeys, inputs bool) {
 	if s.Theme != settings.ThemeLight || s.ConfirmTimeoutSeconds != 30 || len(s.Favorites) != 1 {
 		t.Fatalf("settings: %+v", s)
 	}
+	if s.Language != settings.LanguageSystem { // written before the language setting existed
+		t.Fatalf("language: %q", s.Language)
+	}
 	wantSwitcher := settings.DefaultSwitcherHotkey // a file without hotkeys gets the default
 	if hotkeys {
 		wantSwitcher = "Ctrl+Alt+K"

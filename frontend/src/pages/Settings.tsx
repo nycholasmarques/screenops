@@ -6,17 +6,65 @@ import { Card } from "@/components/ui/card";
 import { Notice } from "@/components/Notice";
 import { HotkeyInput } from "@/components/HotkeyInput";
 import { errorNotice, type ChangeNotice } from "@/hooks/useDisplayChange";
+import { effectiveLanguage } from "@/hooks/useLanguage";
+import { LANGUAGE_NAMES, setLanguage, useT, type Key } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { ProfileService, SettingsService } from "../../bindings/github.com/nycholasmarques/screenops/services";
-import type { ProfileView, SettingsView } from "../../bindings/github.com/nycholasmarques/screenops/services/models";
+import type { LanguageState, ProfileView, SettingsView } from "../../bindings/github.com/nycholasmarques/screenops/services/models";
 
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
-const THEMES = [
-  { value: "dark", label: "Dark" },
-  { value: "light", label: "Light" },
-  { value: "system", label: "Use Windows setting" },
-] as const;
+const THEMES: { value: string; label: Key }[] = [
+  { value: "dark", label: "settings.theme.dark" },
+  { value: "light", label: "settings.theme.light" },
+  { value: "system", label: "settings.theme.system" },
+];
+
+/** A row of buttons that behaves as a radio group: one tab stop, arrow keys move and select. */
+function ChoiceGroup({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: { value: string; label: string; lang?: string }[];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className="flex flex-wrap gap-2"
+      onKeyDown={(e) => {
+        const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+        if (!step) return;
+        e.preventDefault();
+        const i = options.findIndex((o) => o.value === value);
+        const next = options[(i + step + options.length) % options.length]!;
+        onChange(next.value);
+        (e.currentTarget.querySelector(`[data-value="${next.value}"]`) as HTMLElement | null)?.focus();
+      }}
+    >
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          role="radio"
+          lang={o.lang}
+          data-value={o.value}
+          tabIndex={value === o.value ? 0 : -1}
+          aria-checked={value === o.value}
+          onClick={() => value !== o.value && onChange(o.value)}
+          className={cn("h-8 rounded-sm border px-3 text-sm hover:bg-surface-hover", value === o.value ? "border-accent bg-surface-strong" : "border-border")}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 function Section({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
   return (
@@ -40,6 +88,8 @@ export function Settings({ onShowWelcome }: { onShowWelcome: () => void }) {
   const [profiles, setProfiles] = useState<ProfileView[]>([]);
   const [hotkeyBusy, setHotkeyBusy] = useState(false);
   const [autostart, setAutostart] = useState<boolean>();
+  const [lang, setLang] = useState<LanguageState>();
+  const t = useT();
 
   useEffect(() => {
     SettingsService.GetSettings()
@@ -48,6 +98,9 @@ export function Settings({ onShowWelcome }: { onShowWelcome: () => void }) {
         setTimeoutText(String(v.confirmTimeoutSeconds));
       })
       .catch((err: unknown) => setLoadError(message(err)));
+    SettingsService.Language()
+      .then(setLang)
+      .catch((err: unknown) => setNotice(errorNotice(err)));
     SettingsService.Autostart()
       .then(setAutostart)
       .catch((err: unknown) => setNotice(errorNotice(err, "Could not read the start-with-Windows setting")));
@@ -72,6 +125,22 @@ export function Settings({ onShowWelcome }: { onShowWelcome: () => void }) {
         setTimeoutText(String(v.confirmTimeoutSeconds));
       })
       .catch((err: unknown) => setNotice(errorNotice(err)));
+
+  const changeLanguage = (value: string) => {
+    setNotice(undefined);
+    SettingsService.SetLanguage(value)
+      .then((v) => {
+        setView(v);
+        return SettingsService.Language();
+      })
+      .then((s) => {
+        // Switch here too: the "language:changed" event may arrive after the reply.
+        setLang(s);
+        setLanguage(effectiveLanguage(s));
+        setNotice({ kind: "success", text: t("settings.language.changed") });
+      })
+      .catch((err: unknown) => setNotice(errorNotice(err)));
+  };
 
   const commitTimeout = () => {
     if (!view) return;
@@ -105,36 +174,26 @@ export function Settings({ onShowWelcome }: { onShowWelcome: () => void }) {
 
       {view && (
         <>
-          <Section title="Theme">
-            <div
-              role="radiogroup"
-              aria-label="Theme"
-              className="flex flex-wrap gap-2"
-              onKeyDown={(e) => {
-                const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
-                if (!step) return;
-                e.preventDefault();
-                const i = THEMES.findIndex((t) => t.value === view.theme);
-                const next = THEMES[(i + step + THEMES.length) % THEMES.length]!;
-                void save(SettingsService.SetTheme(next.value));
-                (e.currentTarget.querySelector(`[data-value="${next.value}"]`) as HTMLElement | null)?.focus();
-              }}
-            >
-              {THEMES.map((t) => (
-                <button
-                  key={t.value}
-                  type="button"
-                  role="radio"
-                  data-value={t.value}
-                  tabIndex={view.theme === t.value ? 0 : -1}
-                  aria-checked={view.theme === t.value}
-                  onClick={() => view.theme !== t.value && void save(SettingsService.SetTheme(t.value))}
-                  className={cn("h-8 rounded-sm border px-3 text-sm hover:bg-surface-hover", view.theme === t.value ? "border-accent bg-surface-strong" : "border-border")}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
+          <Section title={t("settings.theme.title")}>
+            <ChoiceGroup
+              label={t("settings.theme.title")}
+              options={THEMES.map((o) => ({ value: o.value, label: t(o.label) }))}
+              value={view.theme}
+              onChange={(v) => void save(SettingsService.SetTheme(v))}
+            />
+          </Section>
+
+          <Section title={t("settings.language.title")} description={t("settings.language.description")}>
+            <ChoiceGroup
+              label={t("settings.language.title")}
+              options={[
+                { value: "system", label: t("settings.language.system", { language: LANGUAGE_NAMES[lang?.system === "pt-BR" ? "pt-BR" : "en"] }) },
+                { value: "en", label: LANGUAGE_NAMES.en, lang: "en" },
+                { value: "pt-BR", label: LANGUAGE_NAMES["pt-BR"], lang: "pt-BR" },
+              ]}
+              value={view.language}
+              onChange={changeLanguage}
+            />
           </Section>
 
           <Section

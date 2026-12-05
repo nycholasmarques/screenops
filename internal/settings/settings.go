@@ -9,6 +9,7 @@ import (
 	"maps"
 	"path/filepath"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/nycholasmarques/screenops/internal/jsonfile"
@@ -26,6 +27,32 @@ const (
 	ThemeSystem Theme = "system"
 )
 
+// Language is the UI language setting.
+type Language string
+
+const (
+	// LanguageSystem follows the Windows display language.
+	LanguageSystem       Language = "system"
+	LanguageEnglish      Language = "en"
+	LanguagePortugueseBR Language = "pt-BR"
+)
+
+// ResolveLanguage returns the language used for the setting l. For
+// LanguageSystem it looks at the Windows display language, a BCP 47 name
+// such as "pt-BR" ("" when unknown): any Portuguese variant gives pt-BR, the
+// only Portuguese translation; everything else gives English, the source
+// language.
+func ResolveLanguage(l Language, displayLanguage string) Language {
+	if l != LanguageSystem {
+		return l
+	}
+	primary, _, _ := strings.Cut(strings.ToLower(displayLanguage), "-")
+	if primary == "pt" {
+		return LanguagePortugueseBR
+	}
+	return LanguageEnglish
+}
+
 // Confirmation timeout bounds, in seconds. Below 5 s a person cannot read the
 // dialog; above 60 s a broken configuration stays on screen too long.
 const (
@@ -39,8 +66,11 @@ var ErrInvalid = errors.New("invalid settings")
 
 // Settings is the content of settings.json.
 type Settings struct {
-	SchemaVersion         int      `json:"schemaVersion"`
-	Theme                 Theme    `json:"theme"`
+	SchemaVersion int   `json:"schemaVersion"`
+	Theme         Theme `json:"theme"`
+	// Language is the UI language. A file written before this field existed
+	// has none and reads as LanguageSystem.
+	Language              Language `json:"language"`
 	ConfirmTimeoutSeconds int      `json:"confirmTimeoutSeconds"`
 	Favorites             []string `json:"favorites"` // profile ids, in display order
 	// QuitOnClose makes the window's close button quit the app; by default
@@ -63,7 +93,7 @@ type Settings struct {
 
 // Default returns the settings used when no file exists.
 func Default() Settings {
-	return Settings{SchemaVersion: SchemaVersion, Theme: ThemeDark, ConfirmTimeoutSeconds: DefaultConfirmTimeout, Favorites: []string{}, SwitcherHotkey: DefaultSwitcherHotkey, ProfileHotkeys: map[string]string{}}
+	return Settings{SchemaVersion: SchemaVersion, Theme: ThemeDark, Language: LanguageSystem, ConfirmTimeoutSeconds: DefaultConfirmTimeout, Favorites: []string{}, SwitcherHotkey: DefaultSwitcherHotkey, ProfileHotkeys: map[string]string{}}
 }
 
 // ConfirmTimeout returns the confirmation window as a duration.
@@ -77,6 +107,11 @@ func (s Settings) Validate() error {
 	case ThemeDark, ThemeLight, ThemeSystem:
 	default:
 		return fmt.Errorf("%w: theme %q (want dark, light or system)", ErrInvalid, s.Theme)
+	}
+	switch s.Language {
+	case LanguageSystem, LanguageEnglish, LanguagePortugueseBR:
+	default:
+		return fmt.Errorf("%w: language %q (want system, en or pt-BR)", ErrInvalid, s.Language)
 	}
 	if s.ConfirmTimeoutSeconds < MinConfirmTimeout || s.ConfirmTimeoutSeconds > MaxConfirmTimeout {
 		return fmt.Errorf("%w: confirmation timeout %d s (allowed %d–%d s)", ErrInvalid, s.ConfirmTimeoutSeconds, MinConfirmTimeout, MaxConfirmTimeout)
@@ -115,6 +150,9 @@ func (s Store) Load() (Settings, error) {
 	if v.Favorites == nil {
 		v.Favorites = []string{}
 	}
+	if v.Language == "" {
+		v.Language = LanguageSystem
+	}
 	if v.ProfileHotkeys == nil {
 		v.ProfileHotkeys = map[string]string{}
 	}
@@ -129,6 +167,9 @@ func (s Store) Save(v Settings) error {
 	v.SchemaVersion = SchemaVersion
 	if v.Favorites == nil {
 		v.Favorites = []string{}
+	}
+	if v.Language == "" {
+		v.Language = LanguageSystem
 	}
 	if err := v.Validate(); err != nil {
 		return err

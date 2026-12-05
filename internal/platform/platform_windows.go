@@ -47,6 +47,10 @@ func AccentColor() (string, error) {
 	return windows.AccentColor()
 }
 
+// DisplayLanguage returns the user's Windows display language as a BCP 47
+// name such as "pt-BR".
+func DisplayLanguage() (string, error) { return windows.DisplayLanguage() }
+
 // AcquireApplyLock takes the cross-process apply lock. It returns
 // ErrLocked when another process holds it.
 func AcquireApplyLock(path string) (func() error, error) {

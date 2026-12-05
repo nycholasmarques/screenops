@@ -250,6 +250,7 @@ func main() {
 	// Wails v3.1.0 Autostart: a value under
 	// HKCU\Software\Microsoft\Windows\CurrentVersion\Run pointing at this
 	// executable (no admin rights).
+	services.ConnectDisplayLanguage(prefs, platform.DisplayLanguage)
 	services.ConnectAutostart(prefs, services.AutostartHooks{
 		Enabled: app.Autostart.IsEnabled,
 		Enable: func() error {

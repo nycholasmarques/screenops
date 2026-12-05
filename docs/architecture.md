@@ -112,7 +112,7 @@ Input switching hooks into the same pipeline: a monitor that the profile turns o
 
 ```
 %APPDATA%\ScreenOps\
-  settings.json          theme, timeout, hotkeys, favorites, close option, input switching (app only)
+  settings.json          theme, language, timeout, hotkeys, favorites, close option, input switching (app only)
   monitors.json          known monitors: identity, nickname, named inputs
   profiles\<uuid>.json   one file per profile
   templates\*.json       user templates
@@ -133,6 +133,7 @@ Input switching hooks into the same pipeline: a monitor that the profile turns o
 - **Notification area and quick switcher** (`tray.go`, `switcher.go`): a click on the icon opens the switcher window in "tray" mode, anchored above the icon, instead of the native tray menu. The quick switcher opens on the monitor under the mouse.
 - **Single instance.** A second launch brings the running window forward; `ScreenOps.exe --quit` asks the running instance to quit (the installer uses it), which reverts an unconfirmed change.
 - **Theme.** `settings.json` holds `dark`, `light` or `system`. Wails v3.1.0 cannot change a window's theme after creation, so `SettingsService` sets the frame and Mica variant through `DwmSetWindowAttribute(DWMWA_USE_IMMERSIVE_DARK_MODE)` and emits `theme:changed`. Theme and accent changes in Windows arrive as `WM_SETTINGCHANGE("ImmersiveColorSet")`.
+- **Language.** `settings.json` holds `system`, `en` or `pt-BR`. *Automatic* reads the Windows display language (`GetUserPreferredUILanguages`, first entry) and gives pt-BR for any Portuguese variant, English otherwise. The texts live in a typed catalog in `frontend/src/i18n/` (English is the source; a test keeps the other catalogs' keys, placeholders and plural forms in step). Each window reads the language before its first render and follows `language:changed`, so a change applies everywhere at once.
 - **Topology changes.** `main.go` observes `WM_DISPLAYCHANGE` in the Wails window procedure (never consumes it); `DisplayService` debounces it for 500 ms and emits `display:topology-changed`, and the UI reloads. Unplugging a monitor that is already off in Windows does not change the desktop, so no event arrives; the next reload shows it.
 - **Frontend.** React, TypeScript (strict), Vite, Tailwind CSS v4 and shadcn/ui; the design is in [DESIGN.md](../DESIGN.md). Canvas geometry (scaling, snapping, guides) is pure TypeScript with unit tests; the backend decides final positions.
 

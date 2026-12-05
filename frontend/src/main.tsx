@@ -4,13 +4,15 @@ import App from "./App";
 import { ConfirmWindow } from "./pages/ConfirmWindow";
 import { IdentifyOverlay } from "./pages/IdentifyOverlay";
 import { QuickSwitcher } from "./pages/QuickSwitcher";
+import { loadLanguage } from "./hooks/useLanguage";
 import "./styles/index.css";
 
 // The extra windows opened by Go (overlays.go, switcher.go) load the same app with ?view=.
 const params = new URLSearchParams(window.location.search);
 const view = params.get("view");
 
-ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
+void loadLanguage().then(() =>
+  ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
     {view === "identify" ? (
       <IdentifyOverlay number={params.get("n") ?? "?"} name={params.get("name") ?? ""} />
@@ -22,4 +24,5 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
       <App />
     )}
   </React.StrictMode>,
+  ),
 );

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useSecondsLeft } from "@/components/ConfirmCountdown";
 import { ErrorDetails } from "@/components/ErrorDetails";
 import { describeError, type ErrorDetail } from "@/lib/errors";
+import { useLanguage } from "@/hooks/useLanguage";
 import { useTheme } from "@/hooks/useTheme";
 import { ChangeService } from "../../bindings/github.com/nycholasmarques/screenops/services";
 import type { PendingChange } from "../../bindings/github.com/nycholasmarques/screenops/services/models";
@@ -15,6 +16,7 @@ import type { PendingChange } from "../../bindings/github.com/nycholasmarques/sc
  */
 export function ConfirmWindow() {
   useTheme();
+  useLanguage();
   const [pending, setPending] = useState<PendingChange | null>();
   const [state, setState] = useState<"waiting" | "sending" | "done">("waiting");
   const [error, setError] = useState<ErrorDetail>();

@@ -65,6 +65,8 @@ type SettingsService struct {
 	registrar  HotkeyRegistrar
 	hotkeyErrs map[string]string
 	autostart  AutostartHooks
+	// displayLanguage reads the Windows display language (nil in tests).
+	displayLanguage func() (string, error)
 
 	hotkeyMu sync.Mutex // one hotkey change at a time (register, then save)
 }
@@ -124,6 +126,7 @@ func (s *SettingsService) update(fn func(*settings.Settings)) (SettingsView, err
 		return SettingsView{}, err
 	}
 	themeChanged := s.current.Theme != next.Theme
+	languageChanged := s.current.Language != next.Language
 	s.current, s.loadErr = next, nil
 	view := s.viewLocked()
 	s.mu.Unlock()
@@ -133,6 +136,9 @@ func (s *SettingsService) update(fn func(*settings.Settings)) (SettingsView, err
 	}
 	if themeChanged {
 		s.applyTheme()
+	}
+	if languageChanged && s.emit != nil {
+		s.emit(EventLanguageChanged, s.Language())
 	}
 	return view, nil
 }

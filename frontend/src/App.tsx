@@ -14,6 +14,8 @@ import { ProfileEditor } from "@/pages/ProfileEditor";
 import { DisplayService, SettingsService } from "../bindings/github.com/nycholasmarques/screenops/services";
 import { Welcome } from "@/components/Welcome";
 import { errorNotice } from "@/hooks/useDisplayChange";
+import { useLanguage } from "@/hooks/useLanguage";
+import { useT } from "@/i18n";
 import { useTheme } from "@/hooks/useTheme";
 import { Settings } from "@/pages/Settings";
 
@@ -28,10 +30,10 @@ function useVersion() {
 }
 
 const PAGES = [
-  { id: "dashboard", label: "Dashboard", Icon: Board20Regular },
-  { id: "displays", label: "Displays", Icon: Desktop20Regular },
-  { id: "profiles", label: "Profiles", Icon: Layer20Regular },
-  { id: "settings", label: "Settings", Icon: Settings20Regular },
+  { id: "dashboard", label: "nav.dashboard", Icon: Board20Regular },
+  { id: "displays", label: "nav.displays", Icon: Desktop20Regular },
+  { id: "profiles", label: "nav.profiles", Icon: Layer20Regular },
+  { id: "settings", label: "nav.settings", Icon: Settings20Regular },
 ] as const;
 type Page = (typeof PAGES)[number]["id"];
 
@@ -41,6 +43,8 @@ type ShowPage = { page?: Page; error?: string; detail?: ErrorInfo | null };
 
 export default function App() {
   useTheme();
+  useLanguage();
+  const t = useT();
   const [page, setPageState] = useState<Page>("dashboard");
   const [editing, setEditing] = useState<string>(); // profile id open in the offline editor
   const [saved, setSaved] = useState<string>();
@@ -106,7 +110,7 @@ export default function App() {
               }`}
             >
               <Icon aria-hidden />
-              {label}
+              {t(label)}
             </button>
           ))}
           <div className="mt-auto px-3 pb-1 text-[11px] text-text-subtle">{version && `Version ${version}`}</div>
@@ -114,7 +118,7 @@ export default function App() {
         <main
           ref={mainRef}
           tabIndex={-1}
-          aria-label={PAGES.find((x) => x.id === page)?.label}
+          aria-label={t(PAGES.find((x) => x.id === page)!.label)}
           className="flex-1 focus:outline-none overflow-y-auto rounded-tl-lg border-t border-l border-border bg-content"
         >
           {notice && (
