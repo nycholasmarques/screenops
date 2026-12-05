@@ -52,7 +52,7 @@ func main() {
 	log.Info("app start", "version", version.Get().String(), "inTray", startInTray, "quitOnly", quitOnly)
 
 	platform.Init(log)
-	prov := platform.NewProvider(log)
+	prov := newProvider(log)
 	mgr := display.NewManager(prov)
 
 	recoveryDir, err := recovery.DefaultDir()
@@ -172,11 +172,11 @@ func main() {
 			Handler: application.AssetFileServerFS(assets),
 		},
 		Logger: log,
-		// A second launch exits and brings the running instance forward
-		//. The CLI is a separate program and is not
+		// A second launch exits and brings the running instance forward.
+		// The CLI is a separate program and is not
 		// affected; apply operations stay serialized by the apply lock.
 		SingleInstance: &application.SingleInstanceOptions{
-			UniqueID: "io.github.nycholasmarques.screenops",
+			UniqueID: singleInstanceID,
 			OnSecondInstanceLaunch: func(d application.SecondInstanceData) {
 				if slices.Contains(d.Args, quitArg) {
 					if q != nil {

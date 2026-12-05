@@ -32,7 +32,10 @@ wails3 task test               # Go unit tests (in-memory display provider)
 wails3 task check              # gofmt, go vet, Go tests, frontend typecheck and tests
 wails3 task check:portability  # cross-compile core, CLI and GUI for Linux
 wails3 task test:hwread        # read-only tests against the real monitors
+wails3 task build:demo         # bin\screenops-demo.exe with three fictional monitors
 ```
+
+The demo build (build tag `demo`, never released) uses the in-memory provider: it shows fictional monitors and applying a change only rewrites that in-memory layout. It is what the README recordings use. Start it with `APPDATA` and `LOCALAPPDATA` set to an empty folder so it does not read or write your real profiles, settings and logs; set its quick-switcher hotkey to something other than the installed copy's.
 
 No automated test changes the real display configuration; `test:hwread` only reads it (and asks Windows to validate the current configuration with `SDC_VALIDATE`, which changes nothing).
 

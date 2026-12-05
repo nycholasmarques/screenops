@@ -32,7 +32,7 @@
 ```
 
 - `internal/display` owns the domain model: `Monitor`, monitor IDs, `Mode`, `Orientation`, `Snapshot`, `DesiredTopology`, and `PlanChange`, which checks a requested change against ScreenOps' own rules and normalizes the layout.
-- `display.Provider` has two implementations: the Windows one and an in-memory fake (`internal/display/displaytest`) used by every unit test, so tests never touch the real display configuration.
+- `display.Provider` has two implementations: the Windows one and an in-memory fake (`internal/display/displaytest`) used by every unit test, so tests never touch the real display configuration. The demo build (tag `demo`, see `provider_demo.go`) also uses it, to show fictional monitors in recordings.
 - `services/` exposes the core to the frontend through Wails v3 bindings and events. No business rules live there.
 - The GUI and the CLI are separate programs over the same core. The CLI is a console program, so it can report in the terminal and run from scripts; the GUI is a GUI-subsystem program, so it opens no console window.
 - Only `internal/platform/<os>/` imports OS APIs. Entry points get the provider from `internal/platform`, which picks the implementation by build tags; on other systems every call fails with `ErrUnsupported`. CI cross-compiles the core, CLI and GUI for Linux to keep it that way. Only Windows is implemented.

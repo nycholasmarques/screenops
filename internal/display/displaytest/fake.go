@@ -1,5 +1,5 @@
 // Package displaytest provides an in-memory display.Provider for unit tests.
-// It must never be wired into production binaries.
+// Besides tests, only the demo build (build tag demo, never released) uses it.
 package displaytest
 
 import (

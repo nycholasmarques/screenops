@@ -70,7 +70,7 @@ func (c *Changer) Apply(_ context.Context, p display.Plan) error {
 		m.Bounds, m.Resolution, m.Orientation = &b, &res, &o
 		if t.Refresh != nil {
 			r := *t.Refresh
-			m.Refresh = &r
+			m.Refresh, m.RefreshHz = &r, r.Hz()
 		}
 	}
 	c.P.Snap.Monitors = ms

@@ -39,6 +39,15 @@ tasks:
     cmds:
       - go build -trimpath -buildvcs=false -ldflags="-s -w {{.LDFLAGS_VERSION}}" -o "{{.BIN_DIR}}/{{.CLI_NAME}}.exe" ./cmd/screenops-cli
 
+  build:demo:
+    summary: Builds bin/screenops-demo.exe, which shows fictional monitors from memory (for screenshots; never released, see provider_demo.go)
+    cmds:
+      - task: common:build:frontend
+      - task: windows:generate:syso
+      - go build -tags production,demo -trimpath -buildvcs=false -ldflags="-w -s -H windowsgui {{.LDFLAGS_VERSION}}" -o "{{.BIN_DIR}}/{{.APP_NAME}}-demo.exe"
+      - cmd: powershell Remove-item *.syso
+        platforms: [windows]
+
   package:
     summary: Packages a production build of the application
     cmds:

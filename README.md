@@ -43,6 +43,16 @@ The executables are not code-signed. On first run Windows SmartScreen shows "Win
 - **Profiles:** *New profile* starts from a template (Desktop, Work, Console, Hybrid) and asks which of your monitors plays each part, or saves the current layout. Profiles can be edited without touching Windows, duplicated, exported and imported.
 - **Settings:** theme, confirmation timeout, hotkeys, start with Windows, what closing the window does, experimental input switching, the welcome tour, and under *Troubleshooting* the logs folder and a diagnostics file.
 
+Moving a monitor on the Displays screen, applying, and keeping the change:
+
+![Displays: drag a monitor, apply, keep the change](docs/media/displays.gif)
+
+Creating a profile from the Console template:
+
+![New profile from a template](docs/media/new-profile.gif)
+
+The recordings come from a demo build that shows three fictional monitors (`wails3 task build:demo`).
+
 ### Every change can be undone
 
 Before a change, ScreenOps asks Windows to validate it and saves the current configuration to disk. After it, "Keep these display settings?" appears on the primary monitor. If you do not answer within the timeout (15 seconds by default), the previous layout comes back. Esc reverts at once.
@@ -61,6 +71,8 @@ screenops-cli recover
 - *Start with Windows* adds a per-user entry (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`) that starts ScreenOps in the notification area. It points to the current `ScreenOps.exe`; after moving the file, turn it on again.
 
 Changes made from the notification area, a hotkey or the switcher show the same confirmation and revert the same way.
+
+![Quick switcher: filter, Enter, keep](docs/media/quick-switcher.gif)
 
 ### Monitors that are not connected
 
