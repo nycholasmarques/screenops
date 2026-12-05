@@ -127,8 +127,8 @@ func Desired(p Profile, r Report, allowPartial bool) (d display.DesiredTopology,
 	return d, skipped, nil
 }
 
-// Differences lists how the connected monitors differ from the profile
-// ; none means the profile is the current configuration. Only exact
+// Differences lists how the connected monitors differ from the profile;
+// none means the profile is the current configuration. Only exact
 // matches count: a probable or ambiguous match is a difference.
 func Differences(p Profile, r Report) []string {
 	var out []string

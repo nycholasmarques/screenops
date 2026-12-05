@@ -6,8 +6,7 @@ import (
 )
 
 // StartInTrayArg is the command-line argument of the "start with Windows"
-// entry: the app starts with its window hidden, in the notification area
-// .
+// entry: the app starts with its window hidden, in the notification area.
 const StartInTrayArg = "--tray"
 
 // AutostartHooks reach the per-user "Run" registration (main.go implements

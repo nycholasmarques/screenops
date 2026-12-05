@@ -1,5 +1,5 @@
-// Package ddc holds the OS-neutral part of the DDC/CI input-source work
-// : what a read of the monitors returns, and parsing the MCCS
+// Package ddc holds the OS-neutral part of the DDC/CI input-source work:
+// what a read of the monitors returns, and parsing the MCCS
 // capabilities string. The I²C calls live in internal/platform/<os>.
 //
 // Only VCP code 0x60 (Input Source) is in scope; no other code is read or

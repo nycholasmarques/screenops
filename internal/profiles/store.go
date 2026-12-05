@@ -45,8 +45,7 @@ type Entry struct {
 	Warning  string // why it is read-only
 }
 
-// FileError is a profile file that could not be read; the others still load
-// .
+// FileError is a profile file that could not be read; the others still load.
 type FileError struct {
 	Path string
 	Err  error

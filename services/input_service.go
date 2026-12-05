@@ -56,8 +56,8 @@ type MonitorInputsView struct {
 	// says why not otherwise.
 	Supported bool   `json:"supported"`
 	Reason    string `json:"reason,omitempty"`
-	// MarkedUnsupported: the user hid input switching for this monitor
-	//, e.g. after a test that did not switch.
+	// MarkedUnsupported: the user hid input switching for this monitor,
+	// e.g. after a test that did not switch.
 	MarkedUnsupported bool           `json:"markedUnsupported"`
 	Inputs            []InputView    `json:"inputs"`
 	Test              *InputTestView `json:"test,omitempty"`

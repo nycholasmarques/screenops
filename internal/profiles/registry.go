@@ -23,8 +23,8 @@ type KnownMonitor struct {
 	LastSeen  time.Time  `json:"lastSeen"`
 	// Inputs are the names the user gave to the monitor's input-source
 	// values (DDC/CI VCP 0x60). InputsUnsupported hides
-	// input switching for a monitor that did not switch when tested
-	//. Both are optional additions to schema 1: an older build
+	// input switching for a monitor that did not switch when tested.
+	// Both are optional additions to schema 1: an older build
 	// reads the file and drops them when it rewrites it.
 	Inputs            []InputName `json:"inputs,omitempty"`
 	InputsUnsupported bool        `json:"inputsUnsupported,omitempty"`

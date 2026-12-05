@@ -1,8 +1,8 @@
 import { useTheme } from "@/hooks/useTheme";
 
 /**
- * Content of the click-through overlay shown on each physical monitor for 3 s
- *. The Go side places and closes the window.
+ * Content of the click-through overlay shown on each physical monitor for 3 s.
+ * The Go side places and closes the window.
  */
 export function IdentifyOverlay({ number, name }: { number: string; name: string }) {
   useTheme();

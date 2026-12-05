@@ -652,8 +652,8 @@ func (s *ProfileService) CreateFromLayout(ctx context.Context, name, description
 	return view(profiles.Entry{Profile: p}, snap), nil
 }
 
-// CreateFromTemplate saves the layout built by the new-profile wizard
-// . edits list only the monitors the template's roles use;
+// CreateFromTemplate saves the layout built by the new-profile wizard.
+// Edits list only the monitors the template's roles use;
 // the connected monitors left out are not part of the profile, so unlisted
 // (the template's policy) applies to them. Windows is not touched.
 func (s *ProfileService) CreateFromTemplate(ctx context.Context, name, description, unlisted string, edits []profiles.DisplayEdit) (ProfileView, error) {

@@ -28,8 +28,8 @@ type inputRun struct {
 	after  []switchedInput
 }
 
-// profileHooks turns the input steps of a profile apply into apply hooks
-// . notes describe every step
+// profileHooks turns the input steps of a profile apply into apply hooks.
+// Notes describe every step
 // for the confirmation, including the ones that will not run and why.
 func (s *InputService) profileHooks(steps []profiles.InputStep) (*recovery.Hooks, []string, error) {
 	if len(steps) == 0 {
