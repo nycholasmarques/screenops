@@ -13,6 +13,10 @@ It is meant for desks where monitors have different sizes and orientations, or a
 
 Free and open source (MIT). No account, no network access, no telemetry. No admin rights needed.
 
+![Moving a monitor on the Displays screen, applying, and keeping the change](docs/media/displays.gif)
+
+<sub>Recorded with the demo build, which shows three fictional monitors (`wails3 task build:demo`).</sub>
+
 ## Install
 
 Download from the [releases page](../../releases):
@@ -43,15 +47,9 @@ The executables are not code-signed. On first run Windows SmartScreen shows "Win
 - **Profiles:** *New profile* starts from a template (Desktop, Work, Console, Hybrid) and asks which of your monitors plays each part, or saves the current layout. Profiles can be edited without touching Windows, duplicated, exported and imported.
 - **Settings:** theme, confirmation timeout, hotkeys, start with Windows, what closing the window does, experimental input switching, the welcome tour, and under *Troubleshooting* the logs folder and a diagnostics file.
 
-Moving a monitor on the Displays screen, applying, and keeping the change:
-
-![Displays: drag a monitor, apply, keep the change](docs/media/displays.gif)
-
 Creating a profile from the Console template:
 
 ![New profile from a template](docs/media/new-profile.gif)
-
-The recordings come from a demo build that shows three fictional monitors (`wails3 task build:demo`).
 
 ### Every change can be undone
 
