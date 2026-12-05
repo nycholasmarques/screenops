@@ -76,6 +76,7 @@ build/                      Wails build files, installer, release script, logo
 - SemVer tags `vX.Y.Z[-rc.N]`; the version is injected at build time. The JSON schema version is independent of the app version.
 - Changelog: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Frontend: function components, Tailwind tokens from [DESIGN.md](DESIGN.md), shadcn/ui components, everything usable with the keyboard. Read DESIGN.md before UI work.
+- Visible text: every text the app shows is a key in `frontend/src/i18n/`, written in English and Brazilian Portuguese (glossary in DESIGN.md §10). Go never builds sentences for the app: it sends data (a kind and values) and the frontend words it; English `String()` methods are for the CLI and the log. The few texts Windows draws (tray tooltip, file dialogs, window titles) are in `nativetext.go`; the installer's in `build/windows/nsis/lang.nsh`.
 
 ## Environment
 

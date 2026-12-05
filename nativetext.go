@@ -26,7 +26,7 @@ var nativeTexts = map[string]map[nativeKey]string{
 		textSwitcherTitle:  "ScreenOps — switch profile",
 	},
 	"pt-BR": {
-		textTrayNoMatch:    "ScreenOps — nenhum perfil salvo corresponde ao layout",
+		textTrayNoMatch:    "ScreenOps — nenhum perfil salvo corresponde à disposição atual",
 		textProfilesFilter: "Perfis do ScreenOps (*.json)",
 		textJSONFilter:     "JSON (*.json)",
 		textIdentifyTitle:  "ScreenOps — identificar",

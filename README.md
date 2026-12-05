@@ -11,7 +11,7 @@ Display profiles for Windows 11. Save how your monitors are arranged (which ones
 
 It is meant for desks where monitors have different sizes and orientations, or are shared with another computer or a console: one profile for the PC alone, one for working with a laptop on the second monitor, one for playing on the main monitor.
 
-Free and open source (MIT). No account, no network access, no telemetry. No admin rights needed.
+Free and open source (MIT). No account, no network access, no telemetry. No admin rights needed. In English and Brazilian Portuguese (O app está disponível em português do Brasil).
 
 ![Moving a monitor on the Displays screen, applying, and keeping the change](docs/media/displays.gif)
 
@@ -44,8 +44,8 @@ The executables are not code-signed. On first run Windows SmartScreen shows "Win
 
 - **Dashboard:** your monitors drawn to scale (portrait monitors tall, ultrawides wide), numbered. *Identify* shows each number on the monitor itself. The profile that matches the current layout is shown, and favorite profiles get a button.
 - **Displays:** edit the layout. Drag monitors (they snap to each other's edges; Windows does not allow gaps or overlaps), turn them on or off, choose the primary, resolution, refresh rate and rotation. Nothing changes until *Apply*. Monitors can have nicknames.
-- **Profiles:** *New profile* starts from a template (Desktop, Work, Console, Hybrid) and asks which of your monitors plays each part, or saves the current layout. Profiles can be edited without touching Windows, duplicated, exported and imported.
-- **Settings:** theme, confirmation timeout, hotkeys, start with Windows, what closing the window does, experimental input switching, the welcome tour, and under *Troubleshooting* the logs folder and a diagnostics file.
+- **Profiles:** *New profile* starts from a template (Desktop, Work, Console, Hybrid; in Portuguese: Desktop, Trabalho, Console, Híbrido) and asks which of your monitors plays each part, or saves the current layout. Profiles can be edited without touching Windows, duplicated, exported and imported.
+- **Settings:** theme, language (follows Windows, or English or Português (Brasil)), confirmation timeout, hotkeys, start with Windows, what closing the window does, experimental input switching, the welcome tour, and under *Troubleshooting* the logs folder and a diagnostics file.
 
 Creating a profile from the Console template:
 

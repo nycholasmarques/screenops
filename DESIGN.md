@@ -97,7 +97,7 @@ The core visual of the app; used read-only on the Dashboard and editable on Disp
 - **Dashboard:** read-only canvas, list of monitor cards, current matching profile (or "No matching profile"), quick-apply buttons for favorite profiles, Identify.
 - **Displays:** editable canvas + details panel (enable/disable, primary, resolution, refresh rate, orientation). Pending-changes bar. Apply → validation → `ConfirmCountdown`.
 - **Profiles:** grid/list of `ProfileCard`s; create from current, duplicate, rename, delete, import/export; compatibility shown before apply (missing monitors listed explicitly).
-- **Settings:** theme, confirmation timeout, hotkeys (with conflict detection), start with Windows, closing the window (keep in the notification area or quit), experimental input switching, help (welcome tour), troubleshooting (logs folder, diagnostics export).
+- **Settings:** theme, language (Automatic · English · Português (Brasil), right after theme; applies at once with a short "language changed" notice), confirmation timeout, hotkeys (with conflict detection), start with Windows, closing the window (keep in the notification area or quit), experimental input switching, help (welcome tour), troubleshooting (logs folder, diagnostics export).
 - **Quick switcher:** frameless, topmost, centered on the monitor under the cursor; Command-style list of profiles with fuzzy search; Enter applies, Esc closes; shows compatibility state per profile.
 
 ## 8. States & feedback
@@ -110,3 +110,30 @@ The core visual of the app; used read-only on the Dashboard and editable on Disp
 ## 9. Accessibility
 
 WCAG 2.1 AA contrast for text, focus ring 2 px accent with 2 px offset, all controls labeled (`aria-label` on icon buttons), canvas tiles have `role="button"` + descriptive labels ("Monitor 2, U2723QE, 1440 by 2560, portrait, primary"), live region announcing apply/rollback results.
+
+## 10. Language
+
+The app is in English and Brazilian Portuguese (`frontend/src/i18n/`; how translation works is in [docs/architecture.md](docs/architecture.md)).
+
+- Every visible text is a catalog key with both languages, written as a whole sentence. Never build a sentence from translated pieces: word order and agreement differ.
+- Portuguese runs about 20–30 % longer. Text wraps; it is never cut, except names (monitor, profile), which truncate with the full name in `title`. Buttons keep their width to their label; check every screen at the minimum window size in both languages.
+- Numbers, refresh rates, dates and times use the UI language's format (`59,94 Hz` in Portuguese); resolutions stay `2560 × 1440`.
+- The technical detail of an error (message, Windows API and code) stays in English on a smaller line below the translated title and action, labeled as technical detail.
+
+Portuguese glossary (use these terms everywhere):
+
+| English | Português |
+|---|---|
+| Dashboard · Displays · Profiles · Settings | Painel · Monitores · Perfis · Configurações |
+| Profile · Template | Perfil · Modelo |
+| Layout (the arrangement of monitors) | Disposição |
+| Display change | Mudança de vídeo |
+| Primary monitor | Monitor principal |
+| Apply · Keep · Revert | Aplicar · Manter · Reverter |
+| Refresh rate · Rotation · Position | Taxa de atualização · Rotação · Posição |
+| Input · Input switching | Entrada · Troca de entrada |
+| Notification area | Área de notificação |
+| Quick switcher | Troca rápida |
+| Identify | Identificar |
+| Nickname · Hotkey | Apelido · Atalho |
+| This PC | Este PC |
