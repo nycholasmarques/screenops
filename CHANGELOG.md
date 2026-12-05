@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-05
+
 ### Added
 
 - Settings → *Language*: Automatic (follows the Windows display language), English or Português (Brasil). The choice applies at once in every window and is saved as `language` in `settings.json`; a file without it reads as Automatic, and 1.0 still reads a file that has it. Every screen of the app is translated into Brazilian Portuguese; numbers, refresh rates, dates and times follow the chosen language. The list of changes in the confirmation, profile differences and matching reasons, input-switching notes, error titles and what to do, the notification-area tooltip, file-dialog filters and window titles are translated too, and so are the built-in templates (Desktop, Trabalho, Console, Híbrido): a profile created from one gets the name and description in the language in use, and *Save as template* writes the labels as you see them. The installer and uninstaller follow the Windows display language (English or Portuguese (Brazil)), and the question about deleting your data still defaults to No; the technical detail of an error (Go's message, the Windows API and code) and the reasons a monitor field is unavailable stay in English, as in the log.
@@ -40,5 +42,6 @@ First public release.
 - Input switching depends on the monitor's firmware; `screenops-cli recover` restores the layout but not the inputs, and the CLI does not switch inputs.
 - Built-in templates cover 2 and 3 monitors.
 
-[Unreleased]: https://github.com/nycholasmarques/screenops/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/nycholasmarques/screenops/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/nycholasmarques/screenops/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/nycholasmarques/screenops/releases/tag/v1.0.0
